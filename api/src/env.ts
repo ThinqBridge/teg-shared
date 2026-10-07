@@ -4,6 +4,8 @@ import { z } from 'zod'
 export const env = createEnv({
   runtimeEnv: process.env,
   server: {
-    PORT: z.coerce.number().int().positive().default(3000)
+    ALLOWED_ORIGINS: z.array(z.url()),
+    COOKIE_SECRET: z.string().min(1),
+    PORT: z.coerce.number().int().positive()
   }
 })

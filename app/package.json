@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "doppler run -- npx kill-port 3000 && vite",
+    "dev": "npx kill-port 3000 && doppler run -- vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
