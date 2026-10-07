@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "npx kill-port 3000 && doppler run -- tsx watch src/index.ts",
+    "dev": "doppler run -- tsx watch src/index.ts",
     "build": "esbuild src/index.ts --bundle --platform=node --format=esm --packages=external --outdir=dist",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
@@ -21,6 +21,7 @@
   "dependencies": {
     "@prisma/orm-postgres": "^8.0.0-rc.16",
     "@t3-oss/env-core": "^0.13.11",
+    "@trpc/server": "^11.19.0",
     "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",

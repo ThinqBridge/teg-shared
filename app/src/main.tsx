@@ -4,9 +4,12 @@ import { createRoot } from 'react-dom/client'
 import './env.ts'
 import App from './App.tsx'
 import './index.css'
+import { TRPCProvider } from './trpc/Providers.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <TRPCProvider>
+      <App />
+    </TRPCProvider>
   </StrictMode>
 )

@@ -1,3 +1,4 @@
+import { createExpressMiddleware } from '@trpc/server/adapters/express'
 import compression from 'compression'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
@@ -6,7 +7,8 @@ import { rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
 
 import { env } from './env'
-import { db } from './prisma'
+import { createContext } from './trpc'
+import { appRouter } from './trpc/router'
 
 const app = express()
 
@@ -15,7 +17,7 @@ const port = env.PORT
 app.use(helmet())
 app.use(
   cors({
-    origin: env.ALLOWED_ORIGINS.map((url) => url.toString())
+    origin: env.ALLOWED_ORIGINS.map((url) => url.origin)
   })
 )
 app.use(
@@ -30,15 +32,12 @@ app.use(compression())
 app.use(express.json())
 app.use(cookieParser(env.COOKIE_SECRET))
 
+app.use('/trpc', createExpressMiddleware({ createContext, router: appRouter }))
+
 app.get('/health', (_req, res) => {
   res.json({
     status: 'ok'
   })
-})
-
-app.get('/test', async (_req, res) => {
-  const result = await db.orm.public.User.all()
-  res.json(result)
 })
 
 app.listen(port, () => {
