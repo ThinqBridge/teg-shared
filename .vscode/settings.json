@@ -1,0 +1,14 @@
+{
+    "editor.formatOnSave": true,
+    "editor.formatOnPaste": true,
+    "editor.codeActionsOnSave": {
+        "source.fixAll.eslint": "always"
+    },
+    "cSpell.words": [
+        "thinqbridge",
+        "vars"
+    ],
+    "cSpell.language": "en-GB",
+    "doppler.autocomplete.enable": false,
+    "doppler.hover.enable": false
+} 

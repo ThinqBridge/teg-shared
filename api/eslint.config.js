@@ -5,7 +5,7 @@ import prettier from 'eslint-config-prettier'
 import perfectionist from 'eslint-plugin-perfectionist'
 
 export default defineConfig([
-  globalIgnores(['dist', 'node_modules']),
+  globalIgnores(['dist', 'node_modules', 'src/prisma/generated']),
   {
     files: ['**/*.ts'],
     extends: [

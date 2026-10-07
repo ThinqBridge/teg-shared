@@ -1,0 +1,8 @@
+// use prisma-8
+model Project {
+  id    Int     @id(map: "Project_pkey") @default(autoincrement())
+  email String
+  name  String?
+  
+  @@index([name], map: "Project_name_key", unique: true)
+}

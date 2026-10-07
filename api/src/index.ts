@@ -6,6 +6,7 @@ import { rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
 
 import { env } from './env'
+import { db } from './prisma'
 
 const app = express()
 
@@ -14,7 +15,7 @@ const port = env.PORT
 app.use(helmet())
 app.use(
   cors({
-    origin: env.ALLOWED_ORIGINS
+    origin: env.ALLOWED_ORIGINS.map((url) => url.toString())
   })
 )
 app.use(
@@ -33,6 +34,11 @@ app.get('/health', (_req, res) => {
   res.json({
     status: 'ok'
   })
+})
+
+app.get('/test', async (_req, res) => {
+  const result = await db.orm.public.User.all()
+  res.json(result)
 })
 
 app.listen(port, () => {
