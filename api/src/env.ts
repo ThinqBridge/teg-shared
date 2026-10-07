@@ -11,8 +11,13 @@ export const env = createEnv({
         .map((url) => url.trim())
         .map((url) => new URL(url))
     ),
+    APP_URL: z.url(),
+    AUTH_SECRET: z.string().min(32),
+    AUTH_URL: z.url(),
     COOKIE_SECRET: z.string().min(1),
     DATABASE_URL: z.string().min(1),
-    PORT: z.coerce.number().int().positive()
+    EMAIL_FROM: z.string().min(1).optional(),
+    PORT: z.coerce.number().int().positive(),
+    RESEND_API_KEY: z.string().min(1).optional()
   }
 })

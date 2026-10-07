@@ -14,6 +14,9 @@ export function TRPCProvider({ children }: { children: ReactNode }) {
     createTRPCClient<AppRouter>({
       links: [
         httpBatchLink({
+          fetch(url, options) {
+            return fetch(url, { ...options, credentials: 'include' })
+          },
           url: `${env.VITE_API_URL.replace(/\/$/, '')}/trpc`
         })
       ]

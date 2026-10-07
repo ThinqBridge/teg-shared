@@ -1,5 +1,60 @@
 # teg-shared
 
+## Authentication
+
+Better Auth handles email-code login, passkeys, and database-backed sessions.
+Registration collects first name, last name, and email, then verifies a six-digit
+code before creating an account. Existing users can sign in by email code or by
+a previously registered passkey. The dashboard is protected by a server-side
+tRPC session check. Passkeys can be added and removed under Dashboard > Security.
+
+Configure these values directly in the API's Doppler project (`api-thinqbridge`,
+config `dev`):
+
+| Variable          | Development value or requirement                                      |
+| ----------------- | --------------------------------------------------------------------- |
+| `DATABASE_URL`    | PostgreSQL connection URL                                             |
+| `PORT`            | `4000`                                                                |
+| `AUTH_URL`        | `http://localhost:4000` (API origin)                                  |
+| `APP_URL`         | `http://localhost:3000` (web app origin)                              |
+| `ALLOWED_ORIGINS` | `http://localhost:3000`                                               |
+| `AUTH_SECRET`     | A stable, cryptographically random secret of at least 32 characters   |
+| `COOKIE_SECRET`   | Existing cookie-parser secret                                         |
+| `RESEND_API_KEY`  | Resend API key                                                        |
+| `EMAIL_FROM`      | A sender on a verified Resend domain, e.g. `TEG <signin@example.com>` |
+
+In the app's Doppler project (`app-thinqbridge`, config `dev`), set
+`VITE_API_URL=http://localhost:4000`. Never put email credentials or `AUTH_SECRET`
+in a `VITE_` variable. Missing email settings fail closed with a service-unavailable
+response; login codes are never returned to the browser or written to logs.
+
+The auth models are in [api/src/prisma/contracts/user.prisma](api/src/prisma/contracts/user.prisma).
+The authentication migration replaces the former **test User table and deletes
+its rows**, creates User/Session/Account/Verification/Passkey storage, and leaves
+Project unchanged. It has already been applied to the configured local database.
+For other databases:
+
+```sh
+cd api
+npm run prisma:generate
+npm run prisma:migrate
+```
+
+For an empty database, use `npm run prisma:init`. Do not run Better Auth's
+separate migration CLI: Prisma owns the schema and its migration history.
+
+Login codes are hashed, expire after five minutes, and allow three verification
+attempts. Code delivery and verification are rate limited. Sessions use HttpOnly
+cookies, expire after seven days, and are revoked at logout. Passkey registration
+requires a session, and assertions require user verification.
+
+Production must use HTTPS and a stable `AUTH_SECRET`. Host the web app and API
+on the same site (for example, `app.example.com` and `api.example.com`) or proxy
+the API behind the web app so SameSite cookies can be sent. Set `APP_URL` to the
+web origin used for WebAuthn; changing its hostname changes the passkey RP ID.
+If deployed behind a proxy, configure Express's trusted proxy setting for the
+specific proxy so rate limiting can identify client IPs safely.
+
 ## tRPC
 
 The Express API exposes tRPC at `/trpc`. The React app uses tRPC v11's
@@ -26,13 +81,12 @@ npm --prefix api run dev
 npm --prefix app run dev
 ```
 
-Open http://localhost:3000. The app calls the `health` procedure and displays
-the API status, with loading and error states.
+Open http://localhost:3000 to sign in or create an account.
 
-Add procedures to [api/src/router.ts](api/src/router.ts), using `router` and
-`publicProcedure` from [api/src/trpc.ts](api/src/trpc.ts). Express requests and
-responses are available through the procedure context. Procedures are public;
-add authentication middleware before exposing protected data.
+Add procedures to [api/src/trpc/router.ts](api/src/trpc/router.ts), using `router`,
+`publicProcedure`, and `protectedProcedure` from [api/src/trpc/index.ts](api/src/trpc/index.ts).
+The procedure context includes Express requests/responses and the validated
+session. Use `protectedProcedure` for authenticated data.
 
 Use typed queries in React:
 
@@ -41,10 +95,15 @@ const trpc = useTRPC();
 const health = useQuery(trpc.health.queryOptions());
 ```
 
-The `useTRPC` hook comes from [app/src/trpc.ts](app/src/trpc.ts); `useQuery`
+The `useTRPC` hook comes from [app/src/trpc/index.ts](app/src/trpc/index.ts); `useQuery`
 comes from `@tanstack/react-query`. The providers are configured in
-[app/src/Providers.tsx](app/src/Providers.tsx). For mutations, use
+[app/src/trpc/Providers.tsx](app/src/trpc/Providers.tsx). For mutations, use
 `useMutation(trpc.yourProcedure.mutationOptions())`.
+
+The API uses the PostgreSQL adapter rather than Better Auth's Prisma adapter,
+which does not yet support this repository's Prisma 8 prerelease. The API's
+`.npmrc` ignores the unused optional Prisma peer; `temporal-polyfill` is declared
+explicitly so Prisma's runtime peer remains available.
 
 ## Verification
 
@@ -53,4 +112,12 @@ npm --prefix api run typecheck
 npm --prefix api run build
 npm --prefix app run lint
 npm --prefix app run build
+cd api
+doppler run -- npm test
 ```
+
+Authentication tests create and remove a uniquely named PostgreSQL schema. They
+never send real email or change application tables. Set `TEST_DATABASE_URL` to
+use a separate test database; otherwise the API's `DATABASE_URL` is used with
+isolated test tables. The test database role needs schema creation permission.
+Without either URL, the integration suite is skipped.

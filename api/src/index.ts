@@ -1,4 +1,5 @@
 import { createExpressMiddleware } from '@trpc/server/adapters/express'
+import { toNodeHandler } from 'better-auth/node'
 import compression from 'compression'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
@@ -6,6 +7,7 @@ import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
 
+import { auth } from './auth'
 import { env } from './env'
 import { createContext } from './trpc'
 import { appRouter } from './trpc/router'
@@ -17,6 +19,7 @@ const port = env.PORT
 app.use(helmet())
 app.use(
   cors({
+    credentials: true,
     origin: env.ALLOWED_ORIGINS.map((url) => url.origin)
   })
 )
@@ -29,6 +32,14 @@ app.use(
   })
 )
 app.use(compression())
+app.all(
+  '/api/auth/*splat',
+  (req, _res, next) => {
+    req.headers['x-auth-client-ip'] = req.ip ?? req.socket.remoteAddress ?? ''
+    next()
+  },
+  toNodeHandler(auth)
+)
 app.use(express.json())
 app.use(cookieParser(env.COOKIE_SECRET))
 

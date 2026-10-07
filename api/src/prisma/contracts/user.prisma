@@ -1,8 +1,81 @@
 // use prisma-8
 model User {
-  id    Int     @id(map: "User_pkey") @default(autoincrement())
-  email String
-  name  String?
-  
+  id            String   @id(map: "User_pkey")
+  email         String
+  emailVerified Boolean  @default(false)
+  name          String
+  firstName     String
+  lastName      String
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now())
+  sessions      Session[]
+  accounts      Account[]
+  passkeys      Passkey[]
+
   @@index([email], map: "User_email_key", unique: true)
+}
+
+model Session {
+  id        String   @id(map: "Session_pkey")
+  token     String
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  ipAddress String?
+  userAgent String?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token], map: "Session_token_key", unique: true)
+  @@index([userId], map: "Session_userId_idx")
+}
+
+model Account {
+  id                    String    @id(map: "Account_pkey")
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @default(now())
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "Account_userId_idx")
+  @@index([providerId, accountId], map: "Account_providerId_accountId_key", unique: true)
+}
+
+model Verification {
+  id         String   @id(map: "Verification_pkey")
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now())
+
+  @@index([identifier], map: "Verification_identifier_idx")
+}
+
+model Passkey {
+  id           String    @id(map: "Passkey_pkey")
+  name         String?
+  publicKey    String
+  userId       String
+  credentialID String
+  counter      Int
+  deviceType   String
+  backedUp     Boolean
+  transports   String?
+  createdAt    DateTime?
+  aaguid       String?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "Passkey_userId_idx")
+  @@index([credentialID], map: "Passkey_credentialID_key", unique: true)
 }
