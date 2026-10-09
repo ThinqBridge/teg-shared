@@ -22,7 +22,7 @@ export const auth = createAuth({
     const resend = new Resend(env.RESEND_API_KEY)
     const { error } = await resend.emails.send({
       from: env.EMAIL_FROM,
-      subject: 'Your TEG sign-in code',
+      subject: 'Your ThinqBridge sign-in code',
       text: `Your sign-in code is ${code}. It expires in 5 minutes. If you did not request this code, you can ignore this email.`,
       to: email
     })

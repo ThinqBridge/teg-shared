@@ -1,4 +1,4 @@
-# teg-shared
+# ThinqBridge
 
 ## Authentication
 
@@ -6,22 +6,23 @@ Better Auth handles email-code login, passkeys, and database-backed sessions.
 Registration collects first name, last name, and email, then verifies a six-digit
 code before creating an account. Existing users can sign in by email code or by
 a previously registered passkey. The dashboard is protected by a server-side
-tRPC session check. Passkeys can be added and removed under Dashboard > Security.
+tRPC session check. Profile names and passkeys can be managed under Dashboard >
+Settings, accessible from the account menu at the bottom of the left navigation.
 
 Configure these values directly in the API's Doppler project (`api-thinqbridge`,
 config `dev`):
 
-| Variable          | Development value or requirement                                      |
-| ----------------- | --------------------------------------------------------------------- |
-| `DATABASE_URL`    | PostgreSQL connection URL                                             |
-| `PORT`            | `4000`                                                                |
-| `AUTH_URL`        | `http://localhost:4000` (API origin)                                  |
-| `APP_URL`         | `http://localhost:3000` (web app origin)                              |
-| `ALLOWED_ORIGINS` | `http://localhost:3000`                                               |
-| `AUTH_SECRET`     | A stable, cryptographically random secret of at least 32 characters   |
-| `COOKIE_SECRET`   | Existing cookie-parser secret                                         |
-| `RESEND_API_KEY`  | Resend API key                                                        |
-| `EMAIL_FROM`      | A sender on a verified Resend domain, e.g. `TEG <signin@example.com>` |
+| Variable          | Development value or requirement                                              |
+| ----------------- | ----------------------------------------------------------------------------- |
+| `DATABASE_URL`    | PostgreSQL connection URL                                                     |
+| `PORT`            | `4000`                                                                        |
+| `AUTH_URL`        | `http://localhost:4000` (API origin)                                          |
+| `APP_URL`         | `http://localhost:3000` (web app origin)                                      |
+| `ALLOWED_ORIGINS` | `http://localhost:3000`                                                       |
+| `AUTH_SECRET`     | A stable, cryptographically random secret of at least 32 characters           |
+| `COOKIE_SECRET`   | Existing cookie-parser secret                                                 |
+| `RESEND_API_KEY`  | Resend API key                                                                |
+| `EMAIL_FROM`      | A sender on a verified Resend domain, e.g. `ThinqBridge <signin@example.com>` |
 
 In the app's Doppler project (`app-thinqbridge`, config `dev`), set
 `VITE_API_URL=http://localhost:4000`. Never put email credentials or `AUTH_SECRET`

@@ -1,4 +1,82 @@
-# React + TypeScript + Vite
+# ThinqBridge App
+
+## Design System
+
+The app uses Tailwind CSS v4 with Apple-inspired neutral surfaces, native system
+fonts, blue actions, and shared light/dark tokens in [src/index.css](src/index.css).
+No external font files are loaded. Typography uses fixed sizes rather than
+viewport-scaled text.
+
+Prefer semantic utilities so components adapt automatically to the theme:
+
+```tsx
+<section className="bg-background-subtle px-6 py-12 text-text-primary">
+  <h2 className="text-heading-md font-semibold">Account details</h2>
+  <p className="mt-3 text-body text-text-secondary">Account information</p>
+</section>
+```
+
+Available token families include surfaces (`background`, `background-subtle`,
+`background-elevated`), text (`text-primary`, `text-secondary`, `text-tertiary`),
+borders, links, actions, and semantic status colors. Raw `apple-*` palette utilities
+are also available, but semantic tokens are preferred for theme-aware UI.
+
+Type utilities: `text-display`, `text-heading-xl`, `text-heading-lg`,
+`text-heading-md`, `text-lead`, `text-body`, `text-small`, and `text-caption`.
+Container widths: `max-w-content-sm`, `max-w-content-md`, `max-w-content-lg`, and
+`max-w-content-xl`. Controls use `rounded-control` and `rounded-pill`;
+optional surface shadows are `shadow-soft` and `shadow-elevated`.
+
+Add the `dark` class to the root `html` element to activate the dark palette.
+Semantic components do not need separate dark-mode classes. Custom dark-only
+styles can use Tailwind's `dark:` variant.
+
+The auth header has a mode button; the dashboard's mode action is in the account
+dropdown at the bottom of the left navigation. The choice is saved under
+`thinqbridge-theme` in local storage; the initial theme follows the system
+preference when there is no saved choice. Both headers have transparent backgrounds.
+
+## Account Navigation
+
+Click the user details at the bottom of the sidebar to open Settings, switch mode,
+or sign out. The dropdown supports keyboard navigation, Escape, and outside-click
+dismissal. The dashboard logo lives above the navigation rather than in its header.
+
+`/dashboard/settings` contains profile name editing and passkey creation,
+renaming, and removal. Email is shown read-only. `/dashboard/security` redirects
+to Settings for existing links.
+
+## Shared Components
+
+Import reusable controls from [src/components/ui/index.tsx](src/components/ui/index.tsx):
+
+```tsx
+import { Mail } from 'lucide-react'
+import { Button, Feedback, TextField } from './components/ui'
+
+<TextField autoComplete="email" label="Email address" required type="email" />
+<Button icon={Mail} loading={isSubmitting} type="submit">Send login code</Button>
+<Feedback variant="success">Code sent.</Feedback>
+```
+
+- `Button`: `primary`, `secondary`, or `ghost`; optional icons and loading state.
+- `IconButton`: requires an accessible `label`, which also supplies its tooltip.
+- `TextField`: native input props, associated label, optional description/error,
+  and React 19's native `ref` prop.
+- `Feedback`: `error`, `success`, or `info`, with accessible live announcements.
+- `PageHeading`: title, optional eyebrow/supporting content, and heading ID.
+- `PageState`: full-page loading/error state with optional recovery actions.
+- `Brand`: standalone ThinqBridge logo and navigation link, with artwork selected
+  for the current theme.
+- `ThemeToggle`: accessible icon button for switching light/dark modes.
+
+[src/components/AccountMenu.tsx](src/components/AccountMenu.tsx) provides the
+dashboard account dropdown using Radix's accessible menu primitive.
+
+Controls accept native element props and `className`. Tailwind Merge handles
+conflicting class overrides. Loading buttons are disabled and expose `aria-busy`.
+
+## Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
@@ -31,20 +109,19 @@ export default defineConfig([
       // Alternatively, use this for stricter rules
       tseslint.configs.strictTypeChecked,
       // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+      tseslint.configs.stylisticTypeChecked
 
       // Other configs...
     ],
     languageOptions: {
       parserOptions: {
         project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
+        tsconfigRootDir: import.meta.dirname
+      }
       // other options...
-    },
-  },
+    }
+  }
 ])
-
 ```
 
 You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
@@ -63,16 +140,15 @@ export default defineConfig([
       // Enable lint rules for React
       reactX.configs['recommended-typescript'],
       // Enable lint rules for React DOM
-      reactDom.configs.recommended,
+      reactDom.configs.recommended
     ],
     languageOptions: {
       parserOptions: {
         project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
+        tsconfigRootDir: import.meta.dirname
+      }
       // other options...
-    },
-  },
+    }
+  }
 ])
-
 ```

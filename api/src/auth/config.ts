@@ -20,7 +20,7 @@ export function createAuth(options: AuthOptions) {
   return betterAuth({
     account: { modelName: 'Account' },
     advanced: { ipAddress: { ipAddressHeaders: ['x-auth-client-ip'] } },
-    appName: 'TEG',
+    appName: 'ThinqBridge',
     baseURL: options.baseURL,
     database: options.database,
     plugins: [
@@ -40,7 +40,7 @@ export function createAuth(options: AuthOptions) {
         },
         origin: appURL.origin,
         rpID: appURL.hostname,
-        rpName: 'TEG',
+        rpName: 'ThinqBridge',
         schema: { passkey: { modelName: 'Passkey' } }
       })
     ],
