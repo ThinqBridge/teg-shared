@@ -18,73 +18,72 @@ export function UserMetadata({
   busy: boolean
   details: Details
   onDeletePasskey: (id: string) => Promise<void>
-  view: 'information' | 'passkeys'
+  view: 'accounts' | 'information' | 'passkeys' | 'sessions'
 }) {
   const [deleting, setDeleting] = useState<null | string>(null)
-  return (
-    <div className="grid gap-8">
-      {view === 'information' && (
-        <section aria-label="User metadata">
-          <MetadataFields title="User details" values={{ ...details.user, projectCount: details.projectCount }} />
-        </section>
-      )}
-      {view === 'passkeys' && (
-        <section aria-label="User passkeys">
-          <h3 className="mb-4 text-body font-semibold">Passkeys ({details.passkeys.length})</h3>
-          {!details.passkeys.length && <p className="text-small text-text-secondary">No saved passkeys.</p>}
-          {details.passkeys.map((passkey) => (
-            <div className="grid gap-4 border-b border-border-subtle py-5" key={passkey.id}>
-              <MetadataFields title="Passkey details" values={passkey} />
-              <div className="flex flex-wrap gap-3">
-                {deleting === passkey.id ? (
-                  <>
-                    <Button
-                      disabled={busy}
-                      icon={Check}
-                      onClick={async () => {
-                        await onDeletePasskey(passkey.id)
-                        setDeleting(null)
-                      }}
-                      variant="secondary"
-                    >
-                      Confirm delete passkey
-                    </Button>
-                    <Button disabled={busy} icon={X} onClick={() => setDeleting(null)} variant="ghost">
-                      Cancel deletion
-                    </Button>
-                  </>
-                ) : (
-                  <Button disabled={busy} icon={Trash2} onClick={() => setDeleting(passkey.id)} variant="secondary">
-                    Delete passkey
-                  </Button>
-                )}
-              </div>
-            </div>
-          ))}
-        </section>
-      )}
-      {view === 'information' && (
-        <>
-          <section aria-label="User sessions">
-            <h3 className="mb-4 text-body font-semibold">Sessions ({details.sessions.length})</h3>
-            {!details.sessions.length && <p className="text-small text-text-secondary">No sessions.</p>}
-            {details.sessions.map((session) => (
-              <div className="border-b border-border-subtle py-5" key={session.id}>
-                <MetadataFields title="Session details" values={session} />
-              </div>
-            ))}
-          </section>
-        </>
-      )}
-      <section aria-label="Linked accounts">
-        <h3 className="mb-4 text-body font-semibold">Linked accounts ({details.accounts.length})</h3>
-        {!details.accounts.length && <p className="text-small text-text-secondary">No linked accounts.</p>}
-        {details.accounts.map((account) => (
-          <div className="border-b border-border-subtle py-5" key={account.id}>
-            <MetadataFields title="Account details" values={account} />
-          </div>
+
+  if (view === 'information') {
+    return (
+      <section aria-label="User metadata">
+        <MetadataFields title="User details" values={{ ...details.user, projectCount: details.projectCount }} />
+      </section>
+    )
+  }
+
+  if (view === 'sessions') {
+    return (
+      <section aria-label="User sessions" className="grid gap-5">
+        {!details.sessions.length && <p className="text-small text-text-secondary">No sessions.</p>}
+        {details.sessions.map((session) => (
+          <MetadataFields key={session.id} title="Session details" values={session} />
         ))}
       </section>
-    </div>
+    )
+  }
+
+  if (view === 'accounts') {
+    return (
+      <section aria-label="Linked accounts" className="grid gap-5">
+        {!details.accounts.length && <p className="text-small text-text-secondary">No linked accounts.</p>}
+        {details.accounts.map((account) => (
+          <MetadataFields key={account.id} title="Account details" values={account} />
+        ))}
+      </section>
+    )
+  }
+
+  return (
+    <section aria-label="User passkeys" className="grid gap-5">
+      {!details.passkeys.length && <p className="text-small text-text-secondary">No saved passkeys.</p>}
+      {details.passkeys.map((passkey) => (
+        <div className="grid gap-4" key={passkey.id}>
+          <MetadataFields title="Passkey details" values={passkey} />
+          <div className="flex flex-wrap gap-3">
+            {deleting === passkey.id ? (
+              <>
+                <Button
+                  disabled={busy}
+                  icon={Check}
+                  onClick={async () => {
+                    await onDeletePasskey(passkey.id)
+                    setDeleting(null)
+                  }}
+                  variant="secondary"
+                >
+                  Confirm delete passkey
+                </Button>
+                <Button disabled={busy} icon={X} onClick={() => setDeleting(null)} variant="ghost">
+                  Cancel deletion
+                </Button>
+              </>
+            ) : (
+              <Button disabled={busy} icon={Trash2} onClick={() => setDeleting(passkey.id)} variant="secondary">
+                Delete passkey
+              </Button>
+            )}
+          </div>
+        </div>
+      ))}
+    </section>
   )
 }

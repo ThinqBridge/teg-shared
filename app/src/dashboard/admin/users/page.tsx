@@ -1,7 +1,7 @@
 import type { ColDef, ICellRendererParams } from 'ag-grid-community'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Info, KeyRound, LogOut, Pencil, Plus, RotateCw, Save, Trash2, X } from 'lucide-react'
+import { Check, Clock3, Info, KeyRound, LogOut, Pencil, Plus, RotateCw, Save, Trash2, Users, X } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useOutletContext } from 'react-router'
@@ -242,14 +242,14 @@ export default function AdministratorUsersPage() {
             items={[
               {
                 content: (
-                  <form className="grid gap-6" id={formId} onSubmit={handleSubmit(saveUser)}>
-                    <div>
+                  <form className="grid gap-8" id={formId} onSubmit={handleSubmit(saveUser)}>
+                    <div className="border-b border-border-subtle pb-5">
                       <h3 className="text-lead font-semibold">User details</h3>
                       <p className="mt-1 text-small text-text-secondary">
                         Manage profile information and account access.
                       </p>
                     </div>
-                    <div className="grid gap-5">
+                    <div className="grid gap-7">
                       <TextField
                         autoComplete="off"
                         description={
@@ -266,7 +266,7 @@ export default function AdministratorUsersPage() {
                           required: 'Enter an email address.'
                         })}
                       />
-                      <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="grid gap-6 sm:grid-cols-2">
                         <TextField
                           description="Use the person's given name."
                           disabled={busy}
@@ -291,7 +291,7 @@ export default function AdministratorUsersPage() {
                         />
                       </div>
                     </div>
-                    <div className="grid gap-5">
+                    <div className="grid gap-7">
                       <Controller
                         control={control}
                         name="role"
@@ -335,7 +335,7 @@ export default function AdministratorUsersPage() {
                 value: 'profile'
               },
               ...(editor.id
-                ? (['passkeys', 'information'] as const).map((view) => ({
+                ? (['information', 'sessions', 'accounts', 'passkeys'] as const).map((view) => ({
                     content: details.isPending ? (
                       <Feedback variant="info">Loading user metadata...</Feedback>
                     ) : details.isError ? (
@@ -348,8 +348,22 @@ export default function AdministratorUsersPage() {
                     ) : (
                       <UserMetadata busy={busy} details={details.data} onDeletePasskey={removePasskey} view={view} />
                     ),
-                    icon: view === 'passkeys' ? KeyRound : Info,
-                    label: view === 'passkeys' ? 'Passkeys' : 'Information',
+                    icon:
+                      view === 'passkeys'
+                        ? KeyRound
+                        : view === 'sessions'
+                          ? Clock3
+                          : view === 'accounts'
+                            ? Users
+                            : Info,
+                    label:
+                      view === 'passkeys'
+                        ? 'Passkeys'
+                        : view === 'sessions'
+                          ? 'Sessions'
+                          : view === 'accounts'
+                            ? 'Linked accounts'
+                            : 'Information',
                     value: view
                   }))
                 : [])

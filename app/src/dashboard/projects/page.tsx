@@ -210,7 +210,7 @@ export default function ProjectsPage() {
               <Button disabled={busy} icon={X} onClick={() => setEditor(null)} variant="secondary">
                 Cancel
               </Button>
-              {canManage && projectTab !== 'information' && (
+              {canManage && projectTab !== 'information' && projectTab !== 'members-info' && (
                 <Button
                   disabled={
                     (superuser || Boolean(editor.id)) &&
@@ -244,8 +244,8 @@ export default function ProjectsPage() {
               items={[
                 {
                   content: (
-                    <div className="grid gap-5">
-                      <div>
+                    <div className="grid gap-7">
+                      <div className="border-b border-border-subtle pb-5">
                         <h3 className="text-lead font-semibold">Project details</h3>
                         <p className="mt-1 text-small text-text-secondary">Set the project name and availability.</p>
                       </div>
@@ -287,14 +287,21 @@ export default function ProjectsPage() {
                 },
                 {
                   content: (
-                    <section aria-label="Project members" className="grid gap-5">
+                    <section aria-label="Project members" className="grid gap-6">
                       {projectMembers.map((member, index) => (
                         <section
-                          className="grid gap-4 rounded-lg border border-border-subtle bg-background-elevated p-4"
+                          className="grid gap-5 rounded-lg border border-border-subtle bg-background-elevated p-5"
                           key={index}
                         >
                           <div className="flex items-center justify-between gap-4">
-                            <h3 className="text-small font-semibold">Member {index + 1}</h3>
+                            <h3 className="text-small font-semibold">
+                              {member.userId
+                                ? owners.data?.find((owner) => owner.id === member.userId)?.firstName &&
+                                  owners.data?.find((owner) => owner.id === member.userId)?.lastName
+                                  ? `${owners.data.find((owner) => owner.id === member.userId)?.firstName} ${owners.data.find((owner) => owner.id === member.userId)?.lastName}`
+                                  : 'Member'
+                                : 'Member'}
+                            </h3>
                             <IconButton
                               disabled={busy || !canManage || (!superuser && !editor.id) || projectMembers.length === 1}
                               icon={X}
@@ -304,7 +311,7 @@ export default function ProjectsPage() {
                               }
                             />
                           </div>
-                          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_170px]">
+                          <div className="grid gap-4">
                             <Select
                               description="Choose an account for this project."
                               disabled={busy || !canManage || (!superuser && !editor.id) || owners.isPending}
@@ -356,29 +363,6 @@ export default function ProjectsPage() {
                               value={member.role}
                             />
                           </div>
-                          {editor.id &&
-                            (() => {
-                              const saved = details.data?.members.find((entry) => entry.userId === member.userId)
-                              return saved ? (
-                                <MetadataFields
-                                  title="Membership details"
-                                  values={{
-                                    createdAt: saved.createdAt,
-                                    email: saved.email,
-                                    invitedByEmail: saved.invitedBy?.email ?? null,
-                                    invitedById: saved.invitedById,
-                                    invitedByName: saved.invitedBy?.name ?? null,
-                                    joinedAt: saved.joinedAt,
-                                    membershipId: saved.id,
-                                    name: saved.name,
-                                    projectId: saved.projectId,
-                                    savedRole: saved.role,
-                                    updatedAt: saved.updatedAt,
-                                    userId: saved.userId
-                                  }}
-                                />
-                              ) : null
-                            })()}
                         </section>
                       ))}
                       {canManage && (superuser || editor.id) && (
@@ -408,6 +392,51 @@ export default function ProjectsPage() {
                 },
                 ...(editor.id
                   ? [
+                      {
+                        content: details.isPending ? (
+                          <Feedback variant="info">Loading member information...</Feedback>
+                        ) : details.isError ? (
+                          <div className="grid gap-3">
+                            <Feedback>Unable to load member information.</Feedback>
+                            <Button icon={RotateCw} onClick={() => void details.refetch()} variant="secondary">
+                              Try again
+                            </Button>
+                          </div>
+                        ) : details.data ? (
+                          <section aria-label="Member information" className="grid gap-6">
+                            {!details.data.members.length && (
+                              <p className="text-small text-text-secondary">No members.</p>
+                            )}
+                            {details.data.members.map((member) => (
+                              <div
+                                className="mx-0 my-0 rounded-none border-0 bg-transparent p-0"
+                                key={`${member.userId}-${member.id}`}
+                              >
+                                <MetadataFields
+                                  title={member.name || member.email || 'Member'}
+                                  values={{
+                                    createdAt: member.createdAt,
+                                    email: member.email,
+                                    invitedByEmail: member.invitedBy?.email ?? null,
+                                    invitedById: member.invitedById,
+                                    invitedByName: member.invitedBy?.name ?? null,
+                                    joinedAt: member.joinedAt,
+                                    membershipId: member.id,
+                                    name: member.name,
+                                    projectId: member.projectId,
+                                    savedRole: member.role,
+                                    updatedAt: member.updatedAt,
+                                    userId: member.userId
+                                  }}
+                                />
+                              </div>
+                            ))}
+                          </section>
+                        ) : null,
+                        icon: Info,
+                        label: 'Members info',
+                        value: 'members-info'
+                      },
                       {
                         content: details.isPending ? (
                           <Feedback variant="info">Loading project details...</Feedback>

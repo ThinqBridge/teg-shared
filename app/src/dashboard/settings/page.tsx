@@ -55,7 +55,7 @@ export default function Settings() {
         <h2 className="mb-8 text-lead font-semibold" id="profile-title">
           Profile
         </h2>
-        <form className="grid gap-6" onSubmit={handleSubmit(updateProfile)}>
+        <form className="grid gap-8" onSubmit={handleSubmit(updateProfile)}>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <TextField
               autoComplete="given-name"

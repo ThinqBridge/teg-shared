@@ -23,7 +23,7 @@ export function Tabs({
   const tabList = (
     <RadixTabs.List
       aria-label={label}
-      className={`${headerSlot ? '' : 'mb-4 rounded-xl border border-border-subtle bg-background-subtle p-2 '}flex min-w-0 flex-nowrap gap-2 overflow-x-auto`}
+      className={`${headerSlot ? '' : 'mb-4 rounded-xl border border-border-subtle bg-background-subtle p-2 '}flex min-w-0 flex-nowrap gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden`}
     >
       {items.map((item) => (
         <RadixTabs.Trigger

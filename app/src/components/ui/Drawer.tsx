@@ -33,7 +33,7 @@ export function Drawer({
   return (
     <dialog
       aria-labelledby={titleId}
-      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-none border border-border-subtle bg-background p-0 text-text-primary shadow-elevated backdrop:bg-black/40 lg:inset-y-6 lg:right-6 lg:h-auto lg:w-[40vw] lg:rounded-[28px]"
+      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-none border border-border-subtle bg-background p-0 text-text-primary shadow-elevated backdrop:bg-black/40 lg:inset-y-6 lg:right-6 lg:h-auto lg:w-[760px] lg:max-w-[calc(100vw-48px)] lg:rounded-[28px]"
       onCancel={(event) => {
         event.preventDefault()
         if (!disabled) onClose()
