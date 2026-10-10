@@ -2,10 +2,13 @@ import { RotateCw } from 'lucide-react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 
 import { authClient } from './auth'
-import { AuthPage, VerifyPage } from './AuthPages'
+import AuthPage from './auth/login/page'
+import VerifyPage from './auth/verify/page'
 import { Footer } from './components/Footer'
 import { Brand, Button, Feedback, PageState, ThemeToggle } from './components/ui'
-import { DashboardLayout, Overview, Settings } from './Dashboard'
+import DashboardLayout from './dashboard/layout'
+import Overview from './dashboard/page'
+import Settings from './dashboard/settings/page'
 import { useTheme } from './theme'
 
 function App() {

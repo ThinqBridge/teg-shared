@@ -1,0 +1,12 @@
+{
+  "name": "ThinqBridge",
+  "version": "1.0.0",
+  "scripts": {
+    "dev:app": "cd app && npm run dev",
+    "dev:api": "cd api && npm run dev",
+    "dev": "concurrently \"npm run dev:app\" \"npm run dev:api\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
