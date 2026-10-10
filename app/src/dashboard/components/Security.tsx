@@ -118,6 +118,7 @@ export function Security({ embedded = false }: { embedded?: boolean }) {
                 <div className="grid min-w-0 gap-1">
                   {editingId === passkey.id ? (
                     <TextField
+                      description="Choose a clear name for this credential."
                       disabled={busy}
                       label="New passkey name"
                       maxLength={80}
@@ -174,6 +175,7 @@ export function Security({ embedded = false }: { embedded?: boolean }) {
         )}
         <div className="mb-6 grid grid-cols-1 items-end gap-4 pt-4 sm:grid-cols-[minmax(0,1fr)_auto]">
           <TextField
+            description="Use a name that helps you recognize the device later."
             disabled={busy}
             label="Passkey name"
             maxLength={80}

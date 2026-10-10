@@ -1,7 +1,6 @@
-import type { FormEvent } from 'react'
-
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 
 import type { VerificationState } from '../types'
@@ -12,11 +11,20 @@ import { runAsyncAction } from '../../utils/async'
 import { sendLoginCode } from '../../utils/auth'
 import { notificationFeedback } from '../../utils/notifications'
 
+type VerificationForm = { code: string }
+
 export default function VerifyPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const state = location.state as null | VerificationState
-  const [code, setCode] = useState('')
+  const {
+    control,
+    formState: { errors },
+    handleSubmit,
+    register,
+    setValue
+  } = useForm<VerificationForm>({ defaultValues: { code: '' } })
+  const code = useWatch({ control, name: 'code' })
   const [busy, setBusy] = useState(false)
   const { setError, setNotice } = notificationFeedback
   const [cooldown, setCooldown] = useState(60)
@@ -29,8 +37,7 @@ export default function VerifyPage() {
   if (!state?.email) return <Navigate replace to="/login" />
   const verification = state
 
-  async function verifyCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function verifyCode({ code }: VerificationForm) {
     await runAsyncAction(
       async () => {
         const result = await authClient.signIn.emailOtp({
@@ -63,7 +70,7 @@ export default function VerifyPage() {
           return
         }
         setCooldown(60)
-        setCode('')
+        setValue('code', '')
         setNotice('A new code has been sent.', `A six-digit sign-in code was sent to ${verification.email}.`)
       },
       { setBusy, setError, setNotice }
@@ -83,20 +90,26 @@ export default function VerifyPage() {
           Code sent to <strong className="font-medium text-text-primary">{verification.email}</strong>
         </p>
       </PageHeading>
-      <form className="grid gap-6" onSubmit={verifyCode}>
+      <form className="grid gap-6" onSubmit={handleSubmit(verifyCode)}>
         <TextField
           autoComplete="one-time-code"
           className="h-16 text-center text-heading-md tabular-nums"
+          description="Enter the six-digit code from your email."
           disabled={busy}
+          error={errors.code?.message}
           inputMode="numeric"
           label="Verification code"
           maxLength={6}
           minLength={6}
-          name="code"
-          onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
           pattern="[0-9]{6}"
           placeholder="000000"
-          required
+          {...register('code', {
+            pattern: { message: 'Enter the six-digit code from your email.', value: /^\d{6}$/ },
+            required: 'Enter your verification code.'
+          })}
+          onChange={(event) =>
+            setValue('code', event.target.value.replace(/\D/g, '').slice(0, 6), { shouldValidate: true })
+          }
           value={code}
         />
         <Button disabled={code.length !== 6} icon={ArrowRight} loading={busy} type="submit">

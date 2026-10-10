@@ -3,6 +3,9 @@ import type { ComponentProps } from 'react'
 import { useId } from 'react'
 import { twMerge } from 'tailwind-merge'
 
+import { FieldHelp } from './FieldHelp'
+import { FormLabel } from './FormLabel'
+
 type TextFieldProps = { description?: string; error?: string; label: string } & ComponentProps<'input'>
 
 export function TextField({ className, description, error, id, label, ...props }: TextFieldProps) {
@@ -11,9 +14,10 @@ export function TextField({ className, description, error, id, label, ...props }
   const messageId = `${inputId}-message`
   return (
     <div className="grid min-w-0 gap-2">
-      <label className="text-small font-medium text-text-primary" htmlFor={inputId}>
+      <FormLabel htmlFor={inputId} required={props.required}>
         {label}
-      </label>
+      </FormLabel>
+      <FieldHelp description={description} error={error} id={messageId} />
       <input
         {...props}
         aria-describedby={
@@ -27,11 +31,6 @@ export function TextField({ className, description, error, id, label, ...props }
         )}
         id={inputId}
       />
-      {(error || description) && (
-        <p className={error ? 'text-small text-danger' : 'text-small text-text-secondary'} id={messageId}>
-          {error || description}
-        </p>
-      )}
     </div>
   )
 }

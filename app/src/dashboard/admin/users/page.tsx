@@ -1,9 +1,9 @@
 import type { ColDef, ICellRendererParams } from 'ag-grid-community'
-import type { FormEvent } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, LogOut, Pencil, Plus, RotateCw, Save, Trash2, X } from 'lucide-react'
-import { useId, useState } from 'react'
+import { Check, Info, KeyRound, LogOut, Pencil, Plus, RotateCw, Save, Trash2, X } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
 import { useOutletContext } from 'react-router'
 
 import type { AuthUser } from '../../../auth'
@@ -30,6 +30,15 @@ export default function AdministratorUsersPage() {
   const revokeSessions = useMutation(trpc.admin.users.revokeSessions.mutationOptions())
   type UserRow = NonNullable<typeof users.data>[number]
   type UserDraft = { id: null | string } & Pick<UserRow, 'email' | 'firstName' | 'lastName' | 'locked' | 'role'>
+  const {
+    control,
+    formState: { errors },
+    handleSubmit,
+    register,
+    reset
+  } = useForm<UserDraft>({
+    defaultValues: { email: '', firstName: '', id: null, lastName: '', locked: false, role: 'USER' }
+  })
   const [editor, setEditor] = useState<null | UserDraft>(null)
   const [deleting, setDeleting] = useState<null | UserRow>(null)
   const [search, setSearch] = useState('')
@@ -43,15 +52,18 @@ export default function AdministratorUsersPage() {
   )
   const deletePasskey = useMutation(trpc.admin.users.deletePasskey.mutationOptions())
 
+  useEffect(() => {
+    if (editor) reset(editor)
+  }, [editor, reset])
+
   async function refreshUsers() {
     await queryClient.invalidateQueries({ queryKey: trpc.admin.users.list.queryKey() })
     await queryClient.invalidateQueries({ queryKey: trpc.dashboard.queryKey() })
   }
 
-  async function saveUser(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function saveUser(values: UserDraft) {
     if (!editor) return
-    const current = editor
+    const current = { ...editor, ...values, id: editor.id }
     await runAsyncAction(
       async () => {
         const values = {
@@ -230,7 +242,13 @@ export default function AdministratorUsersPage() {
             items={[
               {
                 content: (
-                  <form className="grid gap-6" id={formId} onSubmit={saveUser}>
+                  <form className="grid gap-6" id={formId} onSubmit={handleSubmit(saveUser)}>
+                    <div>
+                      <h3 className="text-lead font-semibold">User details</h3>
+                      <p className="mt-1 text-small text-text-secondary">
+                        Manage profile information and account access.
+                      </p>
+                    </div>
                     <div className="grid gap-5">
                       <TextField
                         autoComplete="off"
@@ -240,54 +258,79 @@ export default function AdministratorUsersPage() {
                             : 'The user will verify this address when signing in.'
                         }
                         disabled={busy}
+                        error={errors.email?.message}
                         label="Email address"
-                        onChange={(event) => setEditor({ ...editor, email: event.target.value })}
-                        required
                         type="email"
-                        value={editor.email}
+                        {...register('email', {
+                          pattern: { message: 'Enter a valid email address.', value: /^\S+@\S+\.\S+$/ },
+                          required: 'Enter an email address.'
+                        })}
                       />
                       <div className="grid gap-4 sm:grid-cols-2">
                         <TextField
+                          description="Use the person's given name."
                           disabled={busy}
+                          error={errors.firstName?.message}
                           label="First name"
                           maxLength={80}
-                          onChange={(event) => setEditor({ ...editor, firstName: event.target.value })}
-                          required
-                          value={editor.firstName}
+                          {...register('firstName', {
+                            maxLength: { message: 'First name must be 80 characters or fewer.', value: 80 },
+                            required: 'Enter a first name.'
+                          })}
                         />
                         <TextField
+                          description="Use the person's family name."
                           disabled={busy}
+                          error={errors.lastName?.message}
                           label="Last name"
                           maxLength={80}
-                          onChange={(event) => setEditor({ ...editor, lastName: event.target.value })}
-                          required
-                          value={editor.lastName}
+                          {...register('lastName', {
+                            maxLength: { message: 'Last name must be 80 characters or fewer.', value: 80 },
+                            required: 'Enter a last name.'
+                          })}
                         />
                       </div>
                     </div>
                     <div className="grid gap-5">
-                      <Select
-                        disabled={busy || editor.id === user.id}
-                        label="Role"
-                        onValueChange={(value) =>
-                          setEditor({ ...editor, role: value === 'SUPERUSER' ? 'SUPERUSER' : 'USER' })
-                        }
-                        options={[
-                          { label: 'USER', value: 'USER' },
-                          { label: 'SUPERUSER', value: 'SUPERUSER' }
-                        ]}
-                        value={editor.role}
+                      <Controller
+                        control={control}
+                        name="role"
+                        render={({ field }) => (
+                          <Select
+                            description="Controls administrator access."
+                            disabled={busy || editor.id === user.id}
+                            error={errors.role?.message}
+                            label="Role"
+                            onValueChange={field.onChange}
+                            options={[
+                              { label: 'USER', value: 'USER' },
+                              { label: 'SUPERUSER', value: 'SUPERUSER' }
+                            ]}
+                            value={field.value}
+                          />
+                        )}
+                        rules={{ required: 'Select a role.' }}
                       />
-                      <Switch
-                        checked={editor.locked}
-                        description="Prevent sign-in and revoke active sessions."
-                        disabled={busy || editor.id === user.id}
-                        label="Lock account"
-                        onCheckedChange={(locked) => setEditor({ ...editor, locked })}
+                      <Controller
+                        control={control}
+                        name="locked"
+                        render={({ field }) => (
+                          <Switch
+                            checked={field.value}
+                            checkedLabel="Locked"
+                            description="Prevent sign-in and revoke active sessions."
+                            disabled={busy || editor.id === user.id}
+                            error={errors.locked?.message}
+                            label="Lock account"
+                            onCheckedChange={field.onChange}
+                            uncheckedLabel="Unlocked"
+                          />
+                        )}
                       />
                     </div>
                   </form>
                 ),
+                icon: Pencil,
                 label: 'Profile',
                 value: 'profile'
               },
@@ -305,6 +348,7 @@ export default function AdministratorUsersPage() {
                     ) : (
                       <UserMetadata busy={busy} details={details.data} onDeletePasskey={removePasskey} view={view} />
                     ),
+                    icon: view === 'passkeys' ? KeyRound : Info,
                     label: view === 'passkeys' ? 'Passkeys' : 'Information',
                     value: view
                   }))

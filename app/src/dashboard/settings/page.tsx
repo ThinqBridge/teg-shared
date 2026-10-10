@@ -1,8 +1,7 @@
-import type { FormEvent } from 'react'
-
 import { useQueryClient } from '@tanstack/react-query'
 import { Save } from 'lucide-react'
 import { useState } from 'react'
+import { useForm } from 'react-hook-form'
 import { useOutletContext } from 'react-router'
 
 import type { AuthUser } from '../../auth'
@@ -14,23 +13,23 @@ import { runAsyncAction } from '../../utils/async'
 import { notificationFeedback } from '../../utils/notifications'
 import { Security } from '../components/Security'
 
+type ProfileForm = { firstName: string; lastName: string }
+
 export default function Settings() {
   const user = useOutletContext<Pick<AuthUser, 'email' | 'firstName' | 'lastName'>>()
-  const [firstName, setFirstName] = useState(user.firstName)
-  const [lastName, setLastName] = useState(user.lastName)
+  const {
+    formState: { errors },
+    handleSubmit,
+    register
+  } = useForm<ProfileForm>({ defaultValues: { firstName: user.firstName, lastName: user.lastName } })
   const [busy, setBusy] = useState(false)
   const { setError, setNotice } = notificationFeedback
   const queryClient = useQueryClient()
   const trpc = useTRPC()
 
-  async function updateProfile(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const givenName = firstName.trim()
-    const familyName = lastName.trim()
-    if (!givenName || !familyName) {
-      setError('Enter your first and last name.')
-      return
-    }
+  async function updateProfile(values: ProfileForm) {
+    const givenName = values.firstName.trim()
+    const familyName = values.lastName.trim()
     await runAsyncAction(
       async () => {
         const result = await authClient.updateUser({
@@ -43,8 +42,6 @@ export default function Settings() {
           return
         }
         await queryClient.invalidateQueries({ queryKey: trpc.dashboard.queryKey() })
-        setFirstName(givenName)
-        setLastName(familyName)
         setNotice('Profile updated.', `${givenName} ${familyName} is now shown on your account.`)
       },
       { setBusy, setError, setNotice }
@@ -58,28 +55,41 @@ export default function Settings() {
         <h2 className="mb-8 text-lead font-semibold" id="profile-title">
           Profile
         </h2>
-        <form className="grid gap-6" onSubmit={updateProfile}>
+        <form className="grid gap-6" onSubmit={handleSubmit(updateProfile)}>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <TextField
               autoComplete="given-name"
+              description="Use the name shown across your account."
               disabled={busy}
+              error={errors.firstName?.message}
               label="First name"
               maxLength={80}
-              onChange={(event) => setFirstName(event.target.value)}
-              required
-              value={firstName}
+              {...register('firstName', {
+                maxLength: { message: 'First name must be 80 characters or fewer.', value: 80 },
+                required: 'Enter your first name.'
+              })}
             />
             <TextField
               autoComplete="family-name"
+              description="Use the surname shown across your account."
               disabled={busy}
+              error={errors.lastName?.message}
               label="Last name"
               maxLength={80}
-              onChange={(event) => setLastName(event.target.value)}
-              required
-              value={lastName}
+              {...register('lastName', {
+                maxLength: { message: 'Last name must be 80 characters or fewer.', value: 80 },
+                required: 'Enter your last name.'
+              })}
             />
           </div>
-          <TextField autoComplete="email" label="Email address" readOnly type="email" value={user.email} />
+          <TextField
+            autoComplete="email"
+            description="Your sign-in address is managed by an administrator."
+            label="Email address"
+            readOnly
+            type="email"
+            value={user.email}
+          />
           <Button className="justify-self-start" icon={Save} loading={busy} type="submit">
             Save changes
           </Button>

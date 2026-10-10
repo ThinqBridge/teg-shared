@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 
 import { X } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 
 import { useModalDialog } from '../../utils/useModalDialog'
+import { DrawerHeaderContext } from './DrawerHeaderContext'
 import { IconButton } from './IconButton'
 
 export function Drawer({
@@ -25,6 +26,7 @@ export function Drawer({
 }) {
   const dialog = useModalDialog(enabled, returnFocusLabel)
   const titleId = useId()
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
 
   if (!enabled) return children
 
@@ -38,22 +40,25 @@ export function Drawer({
       }}
       ref={dialog}
     >
-      <div className="flex h-full flex-col">
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border-subtle bg-background-elevated px-7 py-5">
-          <h2 className="text-lead font-semibold" id={titleId}>
-            {title}
-          </h2>
-          <div className="flex min-h-11 items-center border-l border-border-subtle pl-4">
-            <IconButton disabled={disabled} icon={X} label="Close drawer" onClick={onClose} />
-          </div>
-        </header>
-        <div className="min-h-0 flex-1 overflow-y-auto bg-link/[0.03] px-7 py-6">{children}</div>
-        {footer && (
-          <footer className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border-subtle bg-background-elevated px-7 py-5">
-            {footer}
-          </footer>
-        )}
-      </div>
+      <DrawerHeaderContext.Provider value={headerSlot}>
+        <div className="flex h-full flex-col">
+          <header className="flex min-h-18 shrink-0 items-center gap-4 border-b border-border-subtle bg-background-elevated px-7 py-3">
+            <h2 className="sr-only" id={titleId}>
+              {title}
+            </h2>
+            <div className="min-w-0 flex-1" ref={setHeaderSlot} />
+            <div className="flex min-h-11 items-center border-l border-border-subtle pl-4">
+              <IconButton disabled={disabled} icon={X} label="Close drawer" onClick={onClose} />
+            </div>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto bg-link/[0.03] px-7 py-6">{children}</div>
+          {footer && (
+            <footer className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border-subtle bg-background-elevated px-7 py-5">
+              {footer}
+            </footer>
+          )}
+        </div>
+      </DrawerHeaderContext.Provider>
     </dialog>
   )
 }

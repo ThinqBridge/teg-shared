@@ -1,9 +1,9 @@
 import type { ColDef, ICellRendererParams } from 'ag-grid-community'
-import type { FormEvent } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Eye, Pencil, Plus, RotateCw, Save, Search, Trash2, X } from 'lucide-react'
-import { useId, useState } from 'react'
+import { Check, Eye, Info, Pencil, Plus, RotateCw, Save, Search, Trash2, Users, X } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
 import { useLocation, useOutletContext } from 'react-router'
 
 import type { AuthUser } from '../../auth'
@@ -16,6 +16,8 @@ import { MetadataFields } from '../../components/ui/MetadataFields'
 import { useTRPC } from '../../trpc'
 import { runAsyncAction } from '../../utils/async'
 import { notificationFeedback } from '../../utils/notifications'
+
+type ProjectForm = { active: boolean; name: string }
 
 export default function ProjectsPage() {
   const formId = useId()
@@ -31,6 +33,13 @@ export default function ProjectsPage() {
   const [status, setStatus] = useState('all')
   const [ownerFilter, setOwnerFilter] = useState('all')
   const [editor, setEditor] = useState<{ active: boolean; id: null | string; name: string } | null>(null)
+  const {
+    control,
+    formState: { errors },
+    handleSubmit,
+    register,
+    reset
+  } = useForm<ProjectForm>({ defaultValues: { active: true, name: '' } })
   const [projectTab, setProjectTab] = useState('profile')
   const [deleteId, setDeleteId] = useState<null | string>(null)
   const [projectMembers, setProjectMembers] = useState<{ role: 'OWNER' | 'USER'; userId: string }[]>([
@@ -49,6 +58,10 @@ export default function ProjectsPage() {
       { enabled: superuser || (Boolean(editor?.id) && canManage) }
     )
   )
+
+  useEffect(() => {
+    if (editor) reset({ active: editor.active, name: editor.name })
+  }, [editor, reset])
   const filtered =
     projects.data?.filter(
       (project) =>
@@ -59,10 +72,9 @@ export default function ProjectsPage() {
         (ownerFilter === 'all' || project.members.some((member) => member.userId === ownerFilter))
     ) ?? []
 
-  async function saveProject(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function saveProject(values: ProjectForm) {
     if (!editor || !canManage) return
-    const current = editor
+    const current = { ...editor, ...values }
     await runAsyncAction(
       async () => {
         if (current.id) {
@@ -201,10 +213,9 @@ export default function ProjectsPage() {
               {canManage && projectTab !== 'information' && (
                 <Button
                   disabled={
-                    !editor.name.trim() ||
-                    ((superuser || Boolean(editor.id)) &&
-                      (!projectMembers.some((member) => member.role === 'OWNER') ||
-                        projectMembers.some((member) => !member.userId)))
+                    (superuser || Boolean(editor.id)) &&
+                    (!projectMembers.some((member) => member.role === 'OWNER') ||
+                      projectMembers.some((member) => !member.userId))
                   }
                   form={formId}
                   icon={Save}
@@ -227,32 +238,50 @@ export default function ProjectsPage() {
           }
           title={editor.id ? (canManage ? 'Edit project' : 'Project details') : 'New project'}
         >
-          <form className="grid gap-5" id={formId} onSubmit={saveProject}>
+          <form className="grid gap-5" id={formId} onSubmit={handleSubmit(saveProject)}>
             <Tabs
               disabled={busy}
               items={[
                 {
                   content: (
                     <div className="grid gap-5">
+                      <div>
+                        <h3 className="text-lead font-semibold">Project details</h3>
+                        <p className="mt-1 text-small text-text-secondary">Set the project name and availability.</p>
+                      </div>
                       <TextField
                         autoFocus
+                        description="Choose a concise name your members will recognize."
                         disabled={busy || !canManage}
+                        error={errors.name?.message}
                         label="Project name"
                         maxLength={120}
-                        onChange={(event) => setEditor({ ...editor, name: event.target.value })}
-                        required
-                        value={editor.name}
+                        {...register('name', {
+                          maxLength: { message: 'Project name must be 120 characters or fewer.', value: 120 },
+                          required: 'Enter a project name.'
+                        })}
                       />
                       {editor.id && (
-                        <Switch
-                          checked={editor.active}
-                          disabled={busy || !canManage}
-                          label="Active"
-                          onCheckedChange={(active) => setEditor({ ...editor, active })}
+                        <Controller
+                          control={control}
+                          name="active"
+                          render={({ field }) => (
+                            <Switch
+                              checked={field.value}
+                              checkedLabel="Active"
+                              description="Controls whether members can use this project."
+                              disabled={busy || !canManage}
+                              error={errors.active?.message}
+                              label="Active"
+                              onCheckedChange={field.onChange}
+                              uncheckedLabel="Inactive"
+                            />
+                          )}
                         />
                       )}
                     </div>
                   ),
+                  icon: Pencil,
                   label: 'Profile',
                   value: 'profile'
                 },
@@ -260,60 +289,12 @@ export default function ProjectsPage() {
                   content: (
                     <section aria-label="Project members" className="grid gap-5">
                       {projectMembers.map((member, index) => (
-                        <div className="grid gap-4 border-b border-border-subtle pb-5" key={index}>
-                          <div className="grid grid-cols-[minmax(0,1fr)_44px] items-end gap-3">
-                            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_140px]">
-                              <Select
-                                disabled={busy || !canManage || (!superuser && !editor.id) || owners.isPending}
-                                label={`Member ${index + 1}`}
-                                onValueChange={(userId) =>
-                                  setProjectMembers(
-                                    projectMembers.map((entry, position) =>
-                                      position === index ? { ...entry, userId } : entry
-                                    )
-                                  )
-                                }
-                                options={(
-                                  owners.data ??
-                                  projects.data
-                                    ?.find((entry) => entry.id === editor.id)
-                                    ?.members.map((entry) => ({
-                                      email: entry.email,
-                                      firstName: entry.name,
-                                      id: entry.userId,
-                                      lastName: ''
-                                    })) ?? [{ email: user.email, firstName: user.name, id: user.id, lastName: '' }]
-                                )
-                                  .filter(
-                                    (candidate) =>
-                                      candidate.id === member.userId ||
-                                      !projectMembers.some((entry) => entry.userId === candidate.id)
-                                  )
-                                  .map((candidate) => ({
-                                    label: `${candidate.firstName} ${candidate.lastName} (${candidate.email})`,
-                                    value: candidate.id
-                                  }))}
-                                value={member.userId}
-                              />
-                              <Select
-                                disabled={busy || !canManage || (!superuser && !editor.id)}
-                                label={`Member ${index + 1} role`}
-                                onValueChange={(role) =>
-                                  setProjectMembers(
-                                    projectMembers.map((entry, position) =>
-                                      position === index
-                                        ? { ...entry, role: role === 'OWNER' ? 'OWNER' : 'USER' }
-                                        : entry
-                                    )
-                                  )
-                                }
-                                options={[
-                                  { label: 'Owner', value: 'OWNER' },
-                                  { label: 'User', value: 'USER' }
-                                ]}
-                                value={member.role}
-                              />
-                            </div>
+                        <section
+                          className="grid gap-4 rounded-lg border border-border-subtle bg-background-elevated p-4"
+                          key={index}
+                        >
+                          <div className="flex items-center justify-between gap-4">
+                            <h3 className="text-small font-semibold">Member {index + 1}</h3>
                             <IconButton
                               disabled={busy || !canManage || (!superuser && !editor.id) || projectMembers.length === 1}
                               icon={X}
@@ -321,6 +302,58 @@ export default function ProjectsPage() {
                               onClick={() =>
                                 setProjectMembers(projectMembers.filter((_, position) => position !== index))
                               }
+                            />
+                          </div>
+                          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_170px]">
+                            <Select
+                              description="Choose an account for this project."
+                              disabled={busy || !canManage || (!superuser && !editor.id) || owners.isPending}
+                              label="Project member"
+                              onValueChange={(userId) =>
+                                setProjectMembers(
+                                  projectMembers.map((entry, position) =>
+                                    position === index ? { ...entry, userId } : entry
+                                  )
+                                )
+                              }
+                              options={(
+                                owners.data ??
+                                projects.data
+                                  ?.find((entry) => entry.id === editor.id)
+                                  ?.members.map((entry) => ({
+                                    email: entry.email,
+                                    firstName: entry.name,
+                                    id: entry.userId,
+                                    lastName: ''
+                                  })) ?? [{ email: user.email, firstName: user.name, id: user.id, lastName: '' }]
+                              )
+                                .filter(
+                                  (candidate) =>
+                                    candidate.id === member.userId ||
+                                    !projectMembers.some((entry) => entry.userId === candidate.id)
+                                )
+                                .map((candidate) => ({
+                                  label: `${candidate.firstName} ${candidate.lastName} (${candidate.email})`,
+                                  value: candidate.id
+                                }))}
+                              value={member.userId}
+                            />
+                            <Select
+                              description="Owners manage the project."
+                              disabled={busy || !canManage || (!superuser && !editor.id)}
+                              label="Role"
+                              onValueChange={(role) =>
+                                setProjectMembers(
+                                  projectMembers.map((entry, position) =>
+                                    position === index ? { ...entry, role: role === 'OWNER' ? 'OWNER' : 'USER' } : entry
+                                  )
+                                )
+                              }
+                              options={[
+                                { label: 'Owner', value: 'OWNER' },
+                                { label: 'User', value: 'USER' }
+                              ]}
+                              value={member.role}
                             />
                           </div>
                           {editor.id &&
@@ -346,7 +379,7 @@ export default function ProjectsPage() {
                                 />
                               ) : null
                             })()}
-                        </div>
+                        </section>
                       ))}
                       {canManage && (superuser || editor.id) && (
                         <Button
@@ -369,6 +402,7 @@ export default function ProjectsPage() {
                       {editor.id && details.isError && <Feedback>Unable to load membership details.</Feedback>}
                     </section>
                   ),
+                  icon: Users,
                   label: 'Members',
                   value: 'members'
                 },
@@ -407,6 +441,7 @@ export default function ProjectsPage() {
                             }}
                           />
                         ) : null,
+                        icon: Info,
                         label: 'Information',
                         value: 'information'
                       }

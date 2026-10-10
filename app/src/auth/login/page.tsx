@@ -1,35 +1,34 @@
-import type { FormEvent } from 'react'
-
 import { ArrowRight, Fingerprint, Mail } from 'lucide-react'
 import { useState } from 'react'
+import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 
 import type { VerificationState } from '../types'
 
 import { authClient } from '../../auth'
-import { Button, PageHeading, TextField } from '../../components/ui'
+import { Button, FieldHelp, FormLabel, PageHeading, TextField } from '../../components/ui'
 import { runAsyncAction } from '../../utils/async'
 import { isPasskeySupported, sendLoginCode } from '../../utils/auth'
 import { notificationFeedback } from '../../utils/notifications'
 
+type AuthForm = { email: string; firstName: string; lastName: string }
+
 export default function AuthPage({ register = false }: { register?: boolean }) {
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
+  const {
+    formState: { errors },
+    handleSubmit,
+    register: registerField
+  } = useForm<AuthForm>({ defaultValues: { email: '', firstName: '', lastName: '' } })
+  const nameError = errors.firstName || errors.lastName
   const [busy, setBusy] = useState(false)
   const { setError } = notificationFeedback
   const supportsPasskeys = isPasskeySupported()
 
-  async function sendCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (register && (!firstName.trim() || !lastName.trim())) {
-      setError('Enter your first and last name.')
-      return
-    }
+  async function sendCode(values: AuthForm) {
     await runAsyncAction(
       async () => {
-        const normalizedEmail = email.trim().toLowerCase()
+        const normalizedEmail = values.email.trim().toLowerCase()
         const result = await sendLoginCode(normalizedEmail)
         if (result.error) {
           setError(result.error.message ?? 'We could not send your code.')
@@ -37,8 +36,8 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
         }
         const state: VerificationState = {
           email: normalizedEmail,
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
+          firstName: values.firstName.trim(),
+          lastName: values.lastName.trim(),
           register
         }
         navigate('/verify', { state })
@@ -64,41 +63,61 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
   return (
     <section aria-labelledby="auth-title" className="w-full max-w-[420px] motion-safe:animate-enter">
       <PageHeading className="mb-10" id="auth-title" title={register ? 'Create your account' : 'Welcome back'} />
-      <form className="grid gap-6" onSubmit={sendCode}>
+      <form className="grid gap-6" onSubmit={handleSubmit(sendCode)}>
         {register && (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-4">
-            <TextField
-              autoComplete="given-name"
-              disabled={busy}
-              label="First name"
-              maxLength={80}
-              name="firstName"
-              onChange={(event) => setFirstName(event.target.value)}
-              required
-              value={firstName}
+          <fieldset className="grid min-w-0 gap-2">
+            <FormLabel required>Full name</FormLabel>
+            <div
+              className={`grid grid-cols-2 overflow-hidden rounded-control border bg-background-elevated transition-[border-color,box-shadow] focus-within:ring-3 ${nameError ? 'border-danger focus-within:ring-danger/15' : 'border-border focus-within:border-link focus-within:ring-link/15'}`}
+            >
+              <input
+                aria-describedby="full-name-help"
+                aria-invalid={Boolean(nameError)}
+                aria-label="First name"
+                autoComplete="given-name"
+                className="h-13 min-w-0 bg-transparent px-4 text-body text-text-primary outline-none placeholder:text-text-tertiary disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={busy}
+                maxLength={80}
+                placeholder="First name"
+                {...registerField('firstName', {
+                  maxLength: { message: 'Name must be 80 characters or fewer.', value: 80 },
+                  required: 'Enter your first and last name.'
+                })}
+              />
+              <input
+                aria-describedby="full-name-help"
+                aria-invalid={Boolean(nameError)}
+                aria-label="Last name"
+                autoComplete="family-name"
+                className="h-13 min-w-0 border-l border-border bg-transparent px-4 text-body text-text-primary outline-none placeholder:text-text-tertiary disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={busy}
+                maxLength={80}
+                placeholder="Last name"
+                {...registerField('lastName', {
+                  maxLength: { message: 'Name must be 80 characters or fewer.', value: 80 },
+                  required: 'Enter your first and last name.'
+                })}
+              />
+            </div>
+            <FieldHelp
+              description="Use your first and last name as they appear on your account."
+              error={nameError ? 'Enter your first and last name.' : undefined}
+              id="full-name-help"
             />
-            <TextField
-              autoComplete="family-name"
-              disabled={busy}
-              label="Last name"
-              maxLength={80}
-              name="lastName"
-              onChange={(event) => setLastName(event.target.value)}
-              required
-              value={lastName}
-            />
-          </div>
+          </fieldset>
         )}
         <TextField
           autoComplete="username webauthn"
+          description="We'll send a six-digit sign-in code to this address."
           disabled={busy}
+          error={errors.email?.message}
           label="Email address"
-          name="email"
-          onChange={(event) => setEmail(event.target.value)}
           placeholder="you@company.com"
-          required
           type="email"
-          value={email}
+          {...registerField('email', {
+            pattern: { message: 'Enter a valid email address.', value: /^\S+@\S+\.\S+$/ },
+            required: 'Enter your email address.'
+          })}
         />
         <Button icon={Mail} loading={busy} trailingIcon={ArrowRight} type="submit">
           Send login code
