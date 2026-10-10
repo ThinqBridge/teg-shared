@@ -3,10 +3,11 @@ import { LayoutDashboard, RotateCw, Settings as SettingsIcon } from 'lucide-reac
 import { useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
-import { authClient, authErrorMessage } from '../auth'
 import { AccountMenu } from '../components/AccountMenu'
 import { Brand, Button, Feedback, PageState } from '../components/ui'
 import { useTRPC } from '../trpc'
+import { runAsyncAction } from '../utils/async'
+import { signOutAndRedirect } from '../utils/auth'
 
 export default function DashboardLayout({ darkMode, onToggleTheme }: { darkMode: boolean; onToggleTheme: () => void }) {
   const trpc = useTRPC()
@@ -18,21 +19,10 @@ export default function DashboardLayout({ darkMode, onToggleTheme }: { darkMode:
   const [error, setError] = useState('')
 
   async function signOut() {
-    setBusy(true)
-    setError('')
-    try {
-      const result = await authClient.signOut()
-      if (result.error) {
-        setError(result.error.message ?? 'We could not sign you out.')
-        return
-      }
-      queryClient.clear()
-      navigate('/login', { replace: true })
-    } catch (caught) {
-      setError(authErrorMessage(caught))
-    } finally {
-      setBusy(false)
-    }
+    await runAsyncAction(() => signOutAndRedirect(queryClient, navigate, 'We could not sign you out.'), {
+      setBusy,
+      setError
+    })
   }
 
   if (dashboard.isPending) return <PageState loading title="Loading dashboard..." />
@@ -55,21 +45,10 @@ export default function DashboardLayout({ darkMode, onToggleTheme }: { darkMode:
       >
         <Brand className="mb-2" to="/dashboard" />
         <nav aria-label="Dashboard" className="flex gap-2 md:grid md:gap-1">
-          <NavLink
-            className={({ isActive }) =>
-              `flex min-h-11 items-center gap-3 rounded-lg px-3 text-small no-underline hover:bg-background-elevated ${isActive ? 'bg-background-elevated font-medium text-text-primary' : 'text-text-secondary'}`
-            }
-            end
-            to="/dashboard"
-          >
+          <NavLink className={dashboardNavClassName} end to="/dashboard">
             <LayoutDashboard size={18} /> Overview
           </NavLink>
-          <NavLink
-            className={({ isActive }) =>
-              `flex min-h-11 items-center gap-3 rounded-lg px-3 text-small no-underline hover:bg-background-elevated ${isActive ? 'bg-background-elevated font-medium text-text-primary' : 'text-text-secondary'}`
-            }
-            to="/dashboard/settings"
-          >
+          <NavLink className={dashboardNavClassName} to="/dashboard/settings">
             <SettingsIcon size={18} /> Settings
           </NavLink>
         </nav>
@@ -95,4 +74,8 @@ export default function DashboardLayout({ darkMode, onToggleTheme }: { darkMode:
       </main>
     </div>
   )
+}
+
+function dashboardNavClassName({ isActive }: { isActive: boolean }) {
+  return `flex min-h-11 items-center gap-3 rounded-lg px-3 text-small no-underline hover:bg-background-elevated ${isActive ? 'bg-background-elevated font-medium text-text-primary' : 'text-text-secondary'}`
 }

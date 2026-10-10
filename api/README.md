@@ -32,3 +32,40 @@ Prisma ORM setup is scaffolded in:
 For provider-specific Prisma ORM reference docs, see `prisma-8.md`. Prisma ORM skills live in the upstream `skills/` directory: https://github.com/prisma/prisma/tree/main/skills.
 
 Node-based Prisma ORM projects expect Node.js 24 LTS or newer.
+
+## Authentication Security
+
+Production deployment must set:
+
+- `NODE_ENV=production`.
+- HTTPS URLs for `APP_URL`, `AUTH_URL`, and every entry in `ALLOWED_ORIGINS`. The app and API should be same-site for the `SameSite=Lax` session cookie.
+- A random `AUTH_SECRET` of at least 32 characters, shared by all API instances.
+- `REDIS_URL` pointing to a private shared Redis service. Use `rediss://` when the connection requires TLS. All API instances must use the same service; do not expose Redis publicly.
+- `TRUSTED_PROXIES`, when behind a reverse proxy, as a comma-separated list of the actual proxy IP addresses or CIDR ranges. Do not trust arbitrary clients or forwarded headers. Without this setting, only the direct peer IP is used.
+- `RESEND_API_KEY` and `EMAIL_FROM` for OTP delivery.
+
+Redis is required in development, test, and production; there is no in-memory fallback. Set `REDIS_URL` in each API Doppler configuration. Startup rejects missing Redis configuration in every environment and insecure URLs in production. Production session cookies are `Secure`, `HttpOnly`, and `SameSite=Lax`. Development can still use localhost HTTP.
+
+Redis backs both the general API limiter and the authentication limiter. OTP delivery is limited to three requests per minute per IP and per email; OTP sign-in is limited to five requests per minute per IP and per email. Email keys are HMAC-hashed with `AUTH_SECRET`. Redis counters are incremented atomically with expiration; unavailable Redis does not fall back to unprotected requests.
+
+Passkey enrollment and sign-in require user verification. Removing a passkey requires a session created within the last hour. An expired freshness window offers a sign-in-again action in Settings; enrollment also uses Better Auth's fresh-session guard.
+
+For local development, start a loopback-only Redis instance and provide its URL:
+
+```sh
+redis-server --bind 127.0.0.1 --port 16379 --save '' --appendonly no
+```
+
+In another terminal, from the API package:
+
+```sh
+doppler run -- env REDIS_URL=redis://127.0.0.1:16379 npm run dev
+```
+
+Run authentication regression tests with `doppler run -- npm test` once `REDIS_URL` is configured. Tests require real Redis, use a disposable PostgreSQL schema, and isolate Redis counters under a unique test prefix that is removed afterward. `TEST_REDIS_URL` can select a separate Redis service; otherwise tests use `REDIS_URL`. The Redis concurrency test always runs:
+
+```sh
+doppler run -- env TEST_REDIS_URL=redis://127.0.0.1:16379 npm test
+```
+
+Client state management, including Redux, is not an authentication boundary. Keep security checks on the API; the frontend uses Better Auth and React Query for session and server state.

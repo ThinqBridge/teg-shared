@@ -1,8 +1,31 @@
 // use prisma-8
 model Project {
-  id    Int     @id(map: "Project_pkey") @default(autoincrement())
-  email String
-  name  String?
-  
-  @@index([name], map: "Project_name_key", unique: true)
+  id          String    @id @default(uuid())
+  name        String
+  active      Boolean   @default(true)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now())
+
+  createdBy   User      @relation(fields: [createdById], references: [id])
+  createdById String    @map("created_by")
+
+  updatedBy   User?     @relation(fields: [updatedById], references: [id])
+  updatedById String?   @map("updated_by")
+
+  deletedAt   DateTime? @map("deleted_at")
+  deletedBy   User?     @relation(fields: [deletedById], references: [id])
+  deletedById String?   @map("deleted_by")
+
+  owner       User      @relation(fields: [ownerId], references: [id])
+  ownerId     String
+
+  @@index([ownerId])
+  @@index([createdById])
+  @@index([updatedById])
+  @@index([deletedById])
+
+  @@unique([name, ownerId])
+
+  @@map("projects")
 }

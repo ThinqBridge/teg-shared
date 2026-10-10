@@ -1,23 +1,24 @@
 // use prisma-8
 model User {
-  id            String   @id(map: "User_pkey")
+  id            String    @id @default(uuid())
   email         String
-  emailVerified Boolean  @default(false)
+  emailVerified Boolean   @default(false)
   name          String
   firstName     String
   lastName      String
   image         String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @default(now())
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now())
   sessions      Session[]
   accounts      Account[]
   passkeys      Passkey[]
 
-  @@index([email], map: "User_email_key", unique: true)
+  @@index([email], unique: true)
+  @@map("users")
 }
 
 model Session {
-  id        String   @id(map: "Session_pkey")
+  id        String   @id @default(uuid())
   token     String
   userId    String
   expiresAt DateTime
@@ -27,12 +28,13 @@ model Session {
   userAgent String?
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([token], map: "Session_token_key", unique: true)
-  @@index([userId], map: "Session_userId_idx")
+  @@index([token], unique: true)
+  @@index([userId])
+  @@map("sessions")
 }
 
 model Account {
-  id                    String    @id(map: "Account_pkey")
+  id                    String    @id @default(uuid())
   accountId             String
   providerId            String
   userId                String
@@ -47,12 +49,13 @@ model Account {
   updatedAt             DateTime  @default(now())
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId], map: "Account_userId_idx")
-  @@index([providerId, accountId], map: "Account_providerId_accountId_key", unique: true)
+  @@index([userId])
+  @@index([providerId, accountId], unique: true)
+  @@map("accounts")
 }
 
 model Verification {
-  id         String   @id(map: "Verification_pkey")
+  id         String   @id @default(uuid())
   identifier String
   value      String
   expiresAt  DateTime
@@ -60,10 +63,11 @@ model Verification {
   updatedAt  DateTime @default(now())
 
   @@index([identifier], map: "Verification_identifier_idx")
+  @@map("verifications")
 }
 
 model Passkey {
-  id           String    @id(map: "Passkey_pkey")
+  id           String    @id @default(uuid())
   name         String?
   publicKey    String
   userId       String
@@ -76,6 +80,7 @@ model Passkey {
   aaguid       String?
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId], map: "Passkey_userId_idx")
-  @@index([credentialID], map: "Passkey_credentialID_key", unique: true)
+  @@index([userId])
+  @@index([credentialID], unique: true)
+  @@map("passkeys")
 }

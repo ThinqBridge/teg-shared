@@ -6,8 +6,10 @@ import { Link, useNavigate } from 'react-router'
 
 import type { VerificationState } from '../types'
 
-import { authClient, authErrorMessage } from '../../auth'
+import { authClient } from '../../auth'
 import { Button, Feedback, PageHeading, TextField } from '../../components/ui'
+import { runAsyncAction } from '../../utils/async'
+import { isPasskeySupported, sendLoginCode } from '../../utils/auth'
 
 export default function AuthPage({ register = false }: { register?: boolean }) {
   const navigate = useNavigate()
@@ -16,7 +18,7 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
   const [lastName, setLastName] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const supportsPasskeys = typeof window.PublicKeyCredential !== 'undefined'
+  const supportsPasskeys = isPasskeySupported()
 
   async function sendCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -24,44 +26,38 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
       setError('Enter your first and last name.')
       return
     }
-    setBusy(true)
-    setError('')
-    try {
-      const normalizedEmail = email.trim().toLowerCase()
-      const result = await authClient.emailOtp.sendVerificationOtp({ email: normalizedEmail, type: 'sign-in' })
-      if (result.error) {
-        setError(result.error.message ?? 'We could not send your code.')
-        return
-      }
-      const state: VerificationState = {
-        email: normalizedEmail,
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        register
-      }
-      navigate('/verify', { state })
-    } catch (caught) {
-      setError(authErrorMessage(caught))
-    } finally {
-      setBusy(false)
-    }
+    await runAsyncAction(
+      async () => {
+        const normalizedEmail = email.trim().toLowerCase()
+        const result = await sendLoginCode(normalizedEmail)
+        if (result.error) {
+          setError(result.error.message ?? 'We could not send your code.')
+          return
+        }
+        const state: VerificationState = {
+          email: normalizedEmail,
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          register
+        }
+        navigate('/verify', { state })
+      },
+      { setBusy, setError }
+    )
   }
 
   async function signInWithPasskey() {
-    setBusy(true)
-    setError('')
-    try {
-      const result = await authClient.signIn.passkey()
-      if (result.error) {
-        setError(result.error.message ?? 'Passkey sign-in was canceled or unavailable.')
-        return
-      }
-      navigate('/dashboard', { replace: true })
-    } catch (caught) {
-      setError(authErrorMessage(caught))
-    } finally {
-      setBusy(false)
-    }
+    await runAsyncAction(
+      async () => {
+        const result = await authClient.signIn.passkey()
+        if (result.error) {
+          setError(result.error.message ?? 'Passkey sign-in was canceled or unavailable.')
+          return
+        }
+        navigate('/dashboard', { replace: true })
+      },
+      { setBusy, setError }
+    )
   }
 
   return (

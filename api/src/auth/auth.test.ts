@@ -1,16 +1,29 @@
+import type { RedisClientType } from 'redis'
+
+import { isoCBOR } from '@simplewebauthn/server/helpers'
 import { getMigrations } from 'better-auth/db/migration'
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { spawnSync } from 'node:child_process'
+import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from 'node:crypto'
 import { after, before, describe, it } from 'node:test'
 import { Pool } from 'pg'
 import { z } from 'zod'
 
 import type { createContext } from '../trpc'
 
+import { createRedisClient } from '../utils/redis'
+import { parseCommaSeparated } from '../utils/strings'
 import { createAuth } from './config'
+import { createAuthRateLimiter } from './rate-limit'
+import { validateAuthTransport } from './security'
 
 const databaseURL = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL
+const redisURL = process.env.TEST_REDIS_URL ?? process.env.REDIS_URL
+assert.ok(redisURL, 'TEST_REDIS_URL or REDIS_URL is required for authentication tests.')
 const schema = `auth_test_${randomUUID().replaceAll('-', '')}`
+const redisPrefix = `test:auth:${schema}:`
+const redis = createRedisClient(redisURL)
+redis.on('error', () => console.error('Test Redis connection failed.'))
 const mailbox = new Map<string, string>()
 let admin: Pool
 let database: Pool
@@ -26,6 +39,21 @@ const userResponse = z.object({
   })
 })
 
+before(async () => {
+  await redis.connect()
+})
+
+after(async () => {
+  if (!redis.isOpen) return
+  try {
+    for await (const keys of redis.scanIterator({ MATCH: `${redisPrefix}*` })) {
+      if (keys.length) await redis.del(keys)
+    }
+  } finally {
+    await redis.quit()
+  }
+})
+
 describe('passwordless authentication', { skip: !databaseURL }, () => {
   before(async () => {
     admin = new Pool({ connectionString: databaseURL })
@@ -36,6 +64,7 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
       baseURL: 'http://localhost:4000',
       database,
       rateLimitEnabled: false,
+      rateLimiter: createAuthRateLimiter(redis, redisPrefix),
       secret: randomUUID() + randomUUID(),
       async sendCode(email, code) {
         mailbox.set(email, code)
@@ -83,14 +112,14 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     const email = 'missing-names@example.invalid'
     const code = await sendCode(email)
     const stored = await database.query<{ value: string }>(
-      'SELECT "value" FROM "Verification" WHERE "identifier" = $1',
+      'SELECT "value" FROM "verifications" WHERE "identifier" = $1',
       [`sign-in-otp-${email}`]
     )
     assert.equal(stored.rowCount, 1)
     assert.ok(!stored.rows[0]?.value.includes(code))
     const response = await request('/sign-in/email-otp', { email, otp: code })
     assert.equal(response.status, 400)
-    const users = await database.query('SELECT "id" FROM "User" WHERE "email" = $1', [email])
+    const users = await database.query('SELECT "id" FROM "users" WHERE "email" = $1', [email])
     assert.equal(users.rowCount, 0)
   })
 
@@ -129,6 +158,7 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     isolatedURL.searchParams.set('options', `-c search_path=${schema}`)
     process.env.DATABASE_URL = isolatedURL.toString()
     process.env.PORT ??= '4000'
+    process.env.REDIS_URL ??= redisURL
     const { appRouter } = await import('../trpc/router')
     routerDatabase = (await import('../auth')).authDatabase
     type Context = Awaited<ReturnType<typeof createContext>>
@@ -159,7 +189,7 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     assert.equal(login.status, 200)
     const loggedIn = userResponse.parse(await login.json())
     assert.equal(loggedIn.user.firstName, 'Ada')
-    await database.query('UPDATE "Session" SET "expiresAt" = $1 WHERE "userId" = $2', [new Date(0), loggedIn.user.id])
+    await database.query('UPDATE "sessions" SET "expiresAt" = $1 WHERE "userId" = $2', [new Date(0), loggedIn.user.id])
     assert.equal(await (await request('/get-session', undefined, cookieFrom(login))).json(), null)
   })
 
@@ -175,11 +205,240 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     assert.equal(z.object({ code: z.string() }).parse(await exhausted.json()).code, 'TOO_MANY_ATTEMPTS')
     const expiredEmail = 'expired-code@example.invalid'
     const expiredCode = await sendCode(expiredEmail)
-    await database.query('UPDATE "Verification" SET "expiresAt" = $1 WHERE "identifier" = $2', [
+    await database.query('UPDATE "verifications" SET "expiresAt" = $1 WHERE "identifier" = $2', [
       new Date(0),
       `sign-in-otp-${expiredEmail}`
     ])
     assert.equal((await request('/sign-in/email-otp', { email: expiredEmail, otp: expiredCode })).status, 400)
+  })
+
+  it('requires a fresh session to delete passkeys and enforces ownership', async () => {
+    const email = 'passkey-owner@example.invalid'
+    const code = await sendCode(email)
+    const login = await request('/sign-in/email-otp', {
+      email,
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      name: 'Ada Lovelace',
+      otp: code
+    })
+    assert.equal(login.status, 200)
+    const { user } = userResponse.parse(await login.json())
+    const cookie = cookieFrom(login)
+    const id = randomUUID()
+    await database.query(
+      'INSERT INTO "passkeys" ("id", "userId", "publicKey", "credentialID", "counter", "deviceType", "backedUp") VALUES ($1, $2, $3, $4, 0, $5, false)',
+      [id, user.id, 'test-public-key', randomUUID(), 'singleDevice']
+    )
+    assert.equal((await request('/passkey/delete-passkey', { id })).status, 401)
+    const otherEmail = 'other-owner@example.invalid'
+    const otherCode = await sendCode(otherEmail)
+    const otherLogin = await request('/sign-in/email-otp', {
+      email: otherEmail,
+      firstName: 'Grace',
+      lastName: 'Hopper',
+      name: 'Grace Hopper',
+      otp: otherCode
+    })
+    assert.equal(otherLogin.status, 200)
+    assert.equal((await request('/passkey/delete-passkey', { id }, cookieFrom(otherLogin))).status, 401)
+    assert.equal((await request('/passkey/update-passkey', { id, name: 'Stolen' }, cookieFrom(otherLogin))).status, 401)
+    await database.query('UPDATE "sessions" SET "createdAt" = $1 WHERE "userId" = $2', [
+      new Date(Date.now() - 61 * 60 * 1000),
+      user.id
+    ])
+    const stale = await request('/passkey/delete-passkey', { id }, cookie)
+    assert.equal(stale.status, 403)
+    assert.equal(z.object({ code: z.string() }).parse(await stale.json()).code, 'SESSION_NOT_FRESH')
+    assert.equal((await database.query('SELECT "id" FROM "passkeys" WHERE "id" = $1', [id])).rowCount, 1)
+    await database.query('UPDATE "sessions" SET "createdAt" = $1 WHERE "userId" = $2', [new Date(), user.id])
+    assert.equal((await request('/passkey/delete-passkey', { id }, cookie)).status, 200)
+  })
+
+  it('rejects signed passkey assertions without user verification and prevents replay', async () => {
+    const email = 'assertion-owner@example.invalid'
+    const login = await request('/sign-in/email-otp', {
+      email,
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      name: 'Ada Lovelace',
+      otp: await sendCode(email)
+    })
+    assert.equal(login.status, 200)
+    const { user } = userResponse.parse(await login.json())
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+    const jwk = publicKey.export({ format: 'jwk' })
+    const coseKey = isoCBOR.encode(
+      new Map<number, Buffer | number>([
+        [-1, 1],
+        [-2, Buffer.from(jwk.x!, 'base64url')],
+        [-3, Buffer.from(jwk.y!, 'base64url')],
+        [1, 2],
+        [3, -7]
+      ])
+    )
+    const credentialID = randomBytes(32).toString('base64url')
+    await database.query(
+      'INSERT INTO "passkeys" ("id", "userId", "publicKey", "credentialID", "counter", "deviceType", "backedUp") VALUES ($1, $2, $3, $4, 0, $5, false)',
+      [randomUUID(), user.id, Buffer.from(coseKey).toString('base64url'), credentialID, 'singleDevice']
+    )
+
+    async function assertion(userVerified: boolean) {
+      const challengeResponse = await request('/passkey/generate-authenticate-options')
+      assert.equal(challengeResponse.status, 200)
+      const { challenge, userVerification } = z
+        .object({ challenge: z.string(), userVerification: z.string() })
+        .parse(await challengeResponse.json())
+      assert.equal(userVerification, 'required')
+      const clientData = Buffer.from(
+        JSON.stringify({ challenge, origin: 'http://localhost:3000', type: 'webauthn.get' })
+      )
+      const counter = Buffer.alloc(4)
+      counter.writeUInt32BE(1)
+      const authenticatorData = Buffer.concat([
+        createHash('sha256').update('localhost').digest(),
+        Buffer.from([userVerified ? 0x05 : 0x01]),
+        counter
+      ])
+      const signature = sign(
+        'sha256',
+        Buffer.concat([authenticatorData, createHash('sha256').update(clientData).digest()]),
+        privateKey
+      )
+      return {
+        body: {
+          response: {
+            clientExtensionResults: {},
+            id: credentialID,
+            rawId: credentialID,
+            response: {
+              authenticatorData: authenticatorData.toString('base64url'),
+              clientDataJSON: clientData.toString('base64url'),
+              signature: signature.toString('base64url'),
+              userHandle: Buffer.from(user.id).toString('base64url')
+            },
+            type: 'public-key'
+          }
+        },
+        cookie: cookieFrom(challengeResponse)
+      }
+    }
+
+    const unverified = await assertion(false)
+    const rejected = await request('/passkey/verify-authentication', unverified.body, unverified.cookie)
+    assert.equal(rejected.status, 401)
+    assert.ok(!rejected.headers.getSetCookie().some((cookie) => cookie.includes('session_token=')))
+    assert.equal(
+      (await database.query('SELECT "counter" FROM "passkeys" WHERE "credentialID" = $1', [credentialID])).rows[0]
+        .counter,
+      0
+    )
+    const verified = await assertion(true)
+    const accepted = await request('/passkey/verify-authentication', verified.body, verified.cookie)
+    assert.equal(accepted.status, 200)
+    assert.equal(userResponse.parse(await accepted.json()).user.id, user.id)
+    assert.equal((await request('/passkey/verify-authentication', verified.body, verified.cookie)).status, 400)
+  })
+
+  it('requires HTTPS in production and sets secure session cookies', async () => {
+    assert.throws(
+      () =>
+        validateAuthTransport({
+          allowedOrigins: ['http://app.example.invalid'],
+          appURL: 'https://app.example.invalid',
+          baseURL: 'https://api.example.invalid',
+          production: true
+        }),
+      /HTTPS/
+    )
+    assert.throws(
+      () =>
+        createAuth({
+          appURL: 'https://app.example.invalid',
+          baseURL: 'http://api.example.invalid',
+          database,
+          production: true,
+          rateLimiter: createAuthRateLimiter(redis, redisPrefix),
+          secret: randomUUID() + randomUUID(),
+          async sendCode() {}
+        }),
+      /HTTPS/
+    )
+    const secureAuth = createAuth({
+      appURL: 'https://app.example.invalid',
+      baseURL: 'https://api.example.invalid',
+      database,
+      production: true,
+      rateLimitEnabled: false,
+      rateLimiter: createAuthRateLimiter(redis, redisPrefix),
+      secret: randomUUID() + randomUUID(),
+      async sendCode(email, code) {
+        mailbox.set(email, code)
+      }
+    })
+    async function secureRequest(path: string, body: Record<string, unknown>) {
+      return secureAuth.handler(
+        new Request(`https://api.example.invalid/api/auth${path}`, {
+          body: JSON.stringify(body),
+          headers: { 'content-type': 'application/json', origin: 'https://app.example.invalid' },
+          method: 'POST'
+        })
+      )
+    }
+    const email = 'secure-cookie@example.invalid'
+    assert.equal((await secureRequest('/email-otp/send-verification-otp', { email, type: 'sign-in' })).status, 200)
+    const login = await secureRequest('/sign-in/email-otp', {
+      email,
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      name: 'Ada Lovelace',
+      otp: mailbox.get(email)
+    })
+    assert.equal(login.status, 200)
+    const sessionCookie = login.headers
+      .getSetCookie()
+      .find((cookie) => cookie.startsWith('__Secure-better-auth.session_token='))
+    assert.ok(sessionCookie)
+    assert.match(sessionCookie, /; Secure/i)
+    assert.match(sessionCookie, /; HttpOnly/i)
+    assert.match(sessionCookie, /; SameSite=Lax/i)
+  })
+
+  it('rate limits email delivery and sign-in across different IP addresses', async () => {
+    const limiter = createAuthRateLimiter(redis, `${redisPrefix}email:`)
+    const settings = {
+      appURL: 'http://localhost:3000',
+      baseURL: 'http://localhost:4000',
+      database,
+      rateLimiter: limiter,
+      secret: randomUUID() + randomUUID(),
+      async sendCode() {}
+    }
+    const instances = [createAuth(settings), createAuth(settings)]
+    for (const [path, max] of [
+      ['/email-otp/send-verification-otp', 3],
+      ['/sign-in/email-otp', 5]
+    ] as const) {
+      for (let attempt = 0; attempt <= max; attempt += 1) {
+        const response = await instances[attempt % 2]!.handler(
+          new Request(`http://localhost:4000/api/auth${path}`, {
+            body: JSON.stringify({
+              email: path === '/sign-in/email-otp' ? 'signin-limit@example.invalid' : 'shared-limit@example.invalid',
+              otp: '000000',
+              type: 'sign-in'
+            }),
+            headers: {
+              'content-type': 'application/json',
+              origin: 'http://localhost:3000',
+              'x-auth-client-ip': `192.0.2.${attempt + 1}`
+            },
+            method: 'POST'
+          })
+        )
+        assert.equal(response.status, attempt < max ? (path === '/sign-in/email-otp' ? 400 : 200) : 429)
+        if (attempt === max) assert.equal(response.headers.get('Retry-After'), '60')
+      }
+    }
   })
 
   it('rejects untrusted origins and unauthenticated passkey enrollment', async () => {
@@ -199,6 +458,7 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
       appURL: 'http://localhost:3000',
       baseURL: 'http://localhost:4000',
       database,
+      rateLimiter: createAuthRateLimiter(redis, `${redisPrefix}delivery:`),
       secret: randomUUID() + randomUUID(),
       async sendCode() {}
     })
@@ -215,6 +475,77 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
         })
       )
       assert.equal(response.status, attempt < 3 ? 200 : 429)
+    }
+  })
+})
+
+describe('shared Redis rate limits', () => {
+  it('parses comma-separated configuration without hiding empty entries', () => {
+    assert.deepEqual(parseCommaSeparated(' first, , second, '), ['first', '', 'second', ''])
+    assert.deepEqual(parseCommaSeparated(''), [''])
+    assert.deepEqual(parseCommaSeparated(' , ').filter(Boolean), [])
+  })
+
+  it('uses the configured window and remaining expiry from RedisStore', async () => {
+    const limiter = createAuthRateLimiter(redis, redisPrefix)
+    const key = randomUUID()
+    const short = await limiter.consume(`short:${key}`, { max: 1, window: 2 })
+    const long = await limiter.consume(`long:${key}`, { max: 1, window: 60 })
+    assert.equal(short.allowed, true)
+    assert.ok(short.retryAfter && short.retryAfter <= 2)
+    assert.equal(long.allowed, true)
+    assert.ok(long.retryAfter && long.retryAfter <= 60)
+    assert.ok((await redis.pTTL(`${redisPrefix}short:${key}`)) <= 2000)
+    assert.ok((await redis.pTTL(`${redisPrefix}long:${key}`)) > 30_000)
+    await redis.pExpire(`${redisPrefix}long:${key}`, 2000)
+    const blocked = await limiter.consume(`long:${key}`, { max: 1, window: 60 })
+    assert.equal(blocked.allowed, false)
+    assert.ok(blocked.retryAfter && blocked.retryAfter <= 2)
+  })
+
+  it('requires Redis configuration in development, test, and production', () => {
+    for (const environment of ['development', 'test', 'production']) {
+      const variables: NodeJS.ProcessEnv = {
+        ...process.env,
+        ALLOWED_ORIGINS: 'https://app.example.invalid',
+        APP_URL: 'https://app.example.invalid',
+        AUTH_URL: 'https://api.example.invalid',
+        NODE_ENV: environment
+      }
+      delete variables.REDIS_URL
+      const result = spawnSync(
+        process.execPath,
+        ['--import', 'tsx', '--input-type=module', '--eval', 'await import("./src/env.ts")'],
+        { encoding: 'utf8', env: variables }
+      )
+      assert.notEqual(result.status, 0, `${environment} must reject missing Redis`)
+      assert.match(result.stderr, /REDIS_URL/)
+    }
+  })
+
+  it('atomically limits concurrent consumers across connections and expires keys', async () => {
+    const first: RedisClientType = createRedisClient(redisURL)
+    const second: RedisClientType = createRedisClient(redisURL)
+    const key = `test:${randomUUID()}`
+    try {
+      await Promise.all([first.connect(), second.connect()])
+      const limiters = [createAuthRateLimiter(first, redisPrefix), createAuthRateLimiter(second, redisPrefix)]
+      const results = await Promise.all(
+        Array.from({ length: 20 }, (_, index) => limiters[index % 2]!.consume(key, { max: 3, window: 60 }))
+      )
+      assert.equal(results.filter((result) => result.allowed).length, 3)
+      assert.ok((await first.ttl(`${redisPrefix}${key}`)) > 0)
+      await first.expire(`${redisPrefix}${key}`, 0)
+      assert.equal(await first.exists(`${redisPrefix}${key}`), 0)
+      assert.equal((await limiters[1]!.consume(key, { max: 3, window: 60 })).allowed, true)
+      await second.quit()
+      await assert.rejects(limiters[1]!.consume(key, { max: 3, window: 60 }))
+    } finally {
+      if (first.isOpen) {
+        await first.del(`${redisPrefix}${key}`)
+        await first.quit()
+      }
+      if (second.isOpen) await second.quit()
     }
   })
 })

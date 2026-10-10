@@ -3,6 +3,7 @@ import { Pool } from 'pg'
 import { Resend } from 'resend'
 
 import { env } from '../env'
+import { authRateLimiter } from '../rate-limit'
 import { createAuth } from './config'
 
 export const authDatabase = new Pool({ connectionString: env.DATABASE_URL })
@@ -11,6 +12,8 @@ export const auth = createAuth({
   appURL: env.APP_URL,
   baseURL: env.AUTH_URL,
   database: authDatabase,
+  production: env.NODE_ENV === 'production',
+  rateLimiter: authRateLimiter,
   secret: env.AUTH_SECRET,
   async sendCode(email, code) {
     if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {

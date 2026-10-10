@@ -7,9 +7,10 @@ import { useOutletContext } from 'react-router'
 
 import type { AuthUser } from '../../auth'
 
-import { authClient, authErrorMessage } from '../../auth'
+import { authClient } from '../../auth'
 import { Button, Feedback, PageHeading, TextField } from '../../components/ui'
 import { useTRPC } from '../../trpc'
+import { runAsyncAction } from '../../utils/async'
 import { Security } from '../components/Security'
 
 export default function Settings() {
@@ -30,28 +31,24 @@ export default function Settings() {
       setError('Enter your first and last name.')
       return
     }
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
-      const result = await authClient.updateUser({
-        firstName: givenName,
-        lastName: familyName,
-        name: `${givenName} ${familyName}`
-      })
-      if (result.error) {
-        setError(result.error.message ?? 'Unable to update your profile.')
-        return
-      }
-      await queryClient.invalidateQueries({ queryKey: trpc.dashboard.queryKey() })
-      setFirstName(givenName)
-      setLastName(familyName)
-      setNotice('Profile updated.')
-    } catch (caught) {
-      setError(authErrorMessage(caught))
-    } finally {
-      setBusy(false)
-    }
+    await runAsyncAction(
+      async () => {
+        const result = await authClient.updateUser({
+          firstName: givenName,
+          lastName: familyName,
+          name: `${givenName} ${familyName}`
+        })
+        if (result.error) {
+          setError(result.error.message ?? 'Unable to update your profile.')
+          return
+        }
+        await queryClient.invalidateQueries({ queryKey: trpc.dashboard.queryKey() })
+        setFirstName(givenName)
+        setLastName(familyName)
+        setNotice('Profile updated.')
+      },
+      { setBusy, setError, setNotice }
+    )
   }
 
   return (

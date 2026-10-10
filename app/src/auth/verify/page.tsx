@@ -6,8 +6,10 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 
 import type { VerificationState } from '../types'
 
-import { authClient, authErrorMessage } from '../../auth'
+import { authClient } from '../../auth'
 import { Button, Feedback, PageHeading, TextField } from '../../components/ui'
+import { runAsyncAction } from '../../utils/async'
+import { sendLoginCode } from '../../utils/auth'
 
 export default function VerifyPage() {
   const navigate = useNavigate()
@@ -29,51 +31,43 @@ export default function VerifyPage() {
 
   async function verifyCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
-      const result = await authClient.signIn.emailOtp({
-        email: verification.email,
-        otp: code,
-        ...(verification.register
-          ? {
-              firstName: verification.firstName,
-              lastName: verification.lastName,
-              name: `${verification.firstName} ${verification.lastName}`
-            }
-          : {})
-      })
-      if (result.error) {
-        setError(result.error.message ?? 'That code is invalid or expired.')
-        return
-      }
-      navigate('/dashboard', { replace: true })
-    } catch (caught) {
-      setError(authErrorMessage(caught))
-    } finally {
-      setBusy(false)
-    }
+    await runAsyncAction(
+      async () => {
+        const result = await authClient.signIn.emailOtp({
+          email: verification.email,
+          otp: code,
+          ...(verification.register
+            ? {
+                firstName: verification.firstName,
+                lastName: verification.lastName,
+                name: `${verification.firstName} ${verification.lastName}`
+              }
+            : {})
+        })
+        if (result.error) {
+          setError(result.error.message ?? 'That code is invalid or expired.')
+          return
+        }
+        navigate('/dashboard', { replace: true })
+      },
+      { setBusy, setError, setNotice }
+    )
   }
 
   async function resendCode() {
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
-      const result = await authClient.emailOtp.sendVerificationOtp({ email: verification.email, type: 'sign-in' })
-      if (result.error) {
-        setError(result.error.message ?? 'We could not resend your code.')
-        return
-      }
-      setCooldown(60)
-      setCode('')
-      setNotice('A new code has been sent.')
-    } catch (caught) {
-      setError(authErrorMessage(caught))
-    } finally {
-      setBusy(false)
-    }
+    await runAsyncAction(
+      async () => {
+        const result = await sendLoginCode(verification.email)
+        if (result.error) {
+          setError(result.error.message ?? 'We could not resend your code.')
+          return
+        }
+        setCooldown(60)
+        setCode('')
+        setNotice('A new code has been sent.')
+      },
+      { setBusy, setError, setNotice }
+    )
   }
 
   return (

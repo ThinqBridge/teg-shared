@@ -1,10 +1,16 @@
-import { Fingerprint, Pencil, Plus, RotateCw, Save, Trash2, X } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Fingerprint, LogIn, Pencil, Plus, RotateCw, Save, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 
-import { authClient, authErrorMessage } from '../../auth'
+import { authClient } from '../../auth'
 import { Button, Feedback, IconButton, PageHeading, TextField } from '../../components/ui'
+import { runAsyncAction } from '../../utils/async'
+import { isPasskeySupported, signOutAndRedirect } from '../../utils/auth'
 
 export function Security({ embedded = false }: { embedded?: boolean }) {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { data: passkeys, error: listError, isPending, refetch } = authClient.useListPasskeys()
   const [name, setName] = useState('')
   const [editingId, setEditingId] = useState<null | string>(null)
@@ -12,68 +18,66 @@ export function Security({ embedded = false }: { embedded?: boolean }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const supportsPasskeys = typeof window.PublicKeyCredential !== 'undefined'
+  const [requiresSignIn, setRequiresSignIn] = useState(false)
+  const supportsPasskeys = isPasskeySupported()
 
   async function addPasskey() {
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
-      const result = await authClient.passkey.addPasskey({ name: name.trim() || 'My passkey' })
-      if (result.error) {
-        setError(result.error.message ?? 'Passkey setup was canceled or unavailable.')
-        return
-      }
-      setName('')
-      setNotice('Passkey added.')
-      await refetch()
-    } catch (caught) {
-      setError(authErrorMessage(caught))
-    } finally {
-      setBusy(false)
-    }
+    await runAsyncAction(
+      async () => {
+        const result = await authClient.passkey.addPasskey({ name: name.trim() || 'My passkey' })
+        if (result.error) {
+          setRequiresSignIn('code' in result.error && result.error.code === 'SESSION_NOT_FRESH')
+          setError(result.error.message ?? 'Passkey setup was canceled or unavailable.')
+          return
+        }
+        setName('')
+        setNotice('Passkey added.')
+        await refetch()
+      },
+      { setBusy, setError, setNotice }
+    )
   }
 
   async function renamePasskey(id: string) {
     const nextName = editedName.trim()
     if (!nextName) return
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
-      const result = await authClient.passkey.updatePasskey({ id, name: nextName })
-      if (result.error) {
-        setError(result.error.message ?? 'Unable to update this passkey.')
-        return
-      }
-      setEditingId(null)
-      setEditedName('')
-      setNotice('Passkey updated.')
-      await refetch()
-    } catch (caught) {
-      setError(authErrorMessage(caught))
-    } finally {
-      setBusy(false)
-    }
+    await runAsyncAction(
+      async () => {
+        const result = await authClient.passkey.updatePasskey({ id, name: nextName })
+        if (result.error) {
+          setError(result.error.message ?? 'Unable to update this passkey.')
+          return
+        }
+        setEditingId(null)
+        setEditedName('')
+        setNotice('Passkey updated.')
+        await refetch()
+      },
+      { setBusy, setError, setNotice }
+    )
   }
 
   async function removePasskey(id: string) {
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
-      const result = await authClient.passkey.deletePasskey({ id })
-      if (result.error) {
-        setError(result.error.message ?? 'Unable to remove this passkey.')
-        return
-      }
-      setNotice('Passkey removed.')
-      await refetch()
-    } catch (caught) {
-      setError(authErrorMessage(caught))
-    } finally {
-      setBusy(false)
-    }
+    await runAsyncAction(
+      async () => {
+        const result = await authClient.passkey.deletePasskey({ id })
+        if (result.error) {
+          setRequiresSignIn('code' in result.error && result.error.code === 'SESSION_NOT_FRESH')
+          setError(result.error.message ?? 'Unable to remove this passkey.')
+          return
+        }
+        setNotice('Passkey removed.')
+        await refetch()
+      },
+      { setBusy, setError, setNotice }
+    )
+  }
+
+  async function signInAgain() {
+    await runAsyncAction(() => signOutAndRedirect(queryClient, navigate, 'Unable to restart sign-in.'), {
+      setBusy,
+      setError
+    })
   }
 
   return (
@@ -183,6 +187,11 @@ export function Security({ embedded = false }: { embedded?: boolean }) {
         </div>
         {!supportsPasskeys && <Feedback>Passkeys are not supported in this browser.</Feedback>}
         {error && <Feedback>{error}</Feedback>}
+        {requiresSignIn && (
+          <Button className="mt-3" icon={LogIn} loading={busy} onClick={signInAgain} variant="secondary">
+            Sign in again
+          </Button>
+        )}
         {notice && <Feedback variant="success">{notice}</Feedback>}
       </section>
     </>

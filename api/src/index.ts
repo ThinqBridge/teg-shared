@@ -9,12 +9,18 @@ import helmet from 'helmet'
 
 import { auth } from './auth'
 import { env } from './env'
+import { rateLimitRedis } from './rate-limit'
 import { createContext } from './trpc'
 import { appRouter } from './trpc/router'
+import { createRedisRateLimitStore } from './utils/redis'
 
 const app = express()
 
 const port = env.PORT
+const redis = rateLimitRedis
+
+if (env.TRUSTED_PROXIES?.length) app.set('trust proxy', env.TRUSTED_PROXIES)
+await redis.connect()
 
 app.use(helmet())
 app.use(
@@ -28,6 +34,7 @@ app.use(
     legacyHeaders: false,
     limit: 100,
     standardHeaders: true,
+    store: createRedisRateLimitStore(redis, 'thinqBridge:api:'),
     windowMs: 15 * 60 * 1000
   })
 )

@@ -14,6 +14,4 @@ export const authClient = createAuthClient({
 
 export type AuthUser = typeof authClient.$Infer.Session.user
 
-export function authErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
-}
+export { authErrorMessage } from './utils/async'
