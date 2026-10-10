@@ -28,14 +28,15 @@ export function Security({ embedded = false }: { embedded?: boolean }) {
   async function addPasskey() {
     await runAsyncAction(
       async () => {
-        const result = await authClient.passkey.addPasskey({ name: name.trim() || 'My passkey' })
+        const passkeyName = name.trim() || 'My passkey'
+        const result = await authClient.passkey.addPasskey({ name: passkeyName })
         if (result.error) {
           setRequiresSignIn('code' in result.error && result.error.code === 'SESSION_NOT_FRESH')
           setError(result.error.message ?? 'Passkey setup was canceled or unavailable.')
           return
         }
         setName('')
-        setNotice('Passkey added.')
+        setNotice('Passkey added.', `"${passkeyName}" can now be used to sign in.`)
         await refetch()
       },
       { setBusy, setError, setNotice }
@@ -54,7 +55,7 @@ export function Security({ embedded = false }: { embedded?: boolean }) {
         }
         setEditingId(null)
         setEditedName('')
-        setNotice('Passkey updated.')
+        setNotice('Passkey updated.', `The passkey is now named "${nextName}".`)
         await refetch()
       },
       { setBusy, setError, setNotice }
@@ -70,7 +71,8 @@ export function Security({ embedded = false }: { embedded?: boolean }) {
           setError(result.error.message ?? 'Unable to remove this passkey.')
           return
         }
-        setNotice('Passkey removed.')
+        const passkeyName = passkeys?.find((passkey) => passkey.id === id)?.name ?? 'The passkey'
+        setNotice('Passkey removed.', `"${passkeyName}" can no longer be used to sign in.`)
         await refetch()
       },
       { setBusy, setError, setNotice }

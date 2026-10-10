@@ -5,6 +5,7 @@ import { Check, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../../components/ui'
+import { MetadataFields } from '../../../components/ui/MetadataFields'
 
 type Details = inferRouterOutputs<AppRouter>['admin']['users']['details']
 
@@ -24,8 +25,7 @@ export function UserMetadata({
     <div className="grid gap-8">
       {view === 'information' && (
         <section aria-label="User metadata">
-          <h3 className="mb-4 text-body font-semibold">User metadata</h3>
-          <MetadataFields values={{ ...details.user, projectCount: details.projectCount }} />
+          <MetadataFields title="User details" values={{ ...details.user, projectCount: details.projectCount }} />
         </section>
       )}
       {view === 'passkeys' && (
@@ -34,7 +34,7 @@ export function UserMetadata({
           {!details.passkeys.length && <p className="text-small text-text-secondary">No saved passkeys.</p>}
           {details.passkeys.map((passkey) => (
             <div className="grid gap-4 border-b border-border-subtle py-5" key={passkey.id}>
-              <MetadataFields values={passkey} />
+              <MetadataFields title="Passkey details" values={passkey} />
               <div className="flex flex-wrap gap-3">
                 {deleting === passkey.id ? (
                   <>
@@ -70,7 +70,7 @@ export function UserMetadata({
             {!details.sessions.length && <p className="text-small text-text-secondary">No sessions.</p>}
             {details.sessions.map((session) => (
               <div className="border-b border-border-subtle py-5" key={session.id}>
-                <MetadataFields values={session} />
+                <MetadataFields title="Session details" values={session} />
               </div>
             ))}
           </section>
@@ -81,35 +81,10 @@ export function UserMetadata({
         {!details.accounts.length && <p className="text-small text-text-secondary">No linked accounts.</p>}
         {details.accounts.map((account) => (
           <div className="border-b border-border-subtle py-5" key={account.id}>
-            <MetadataFields values={account} />
+            <MetadataFields title="Account details" values={account} />
           </div>
         ))}
       </section>
     </div>
-  )
-}
-
-function MetadataFields({ values }: { values: object }) {
-  return (
-    <dl className="grid gap-3 text-small">
-      {Object.entries(values).map(([field, value]) => (
-        <div className="grid gap-1 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4" key={field}>
-          <dt className="text-text-secondary">
-            {field.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase())}
-          </dt>
-          <dd className="min-w-0 wrap-break-word">
-            {value === null
-              ? 'Not recorded'
-              : typeof value === 'boolean'
-                ? value
-                  ? 'Yes'
-                  : 'No'
-                : /At$/.test(field)
-                  ? new Date(value).toLocaleString()
-                  : String(value)}
-          </dd>
-        </div>
-      ))}
-    </dl>
   )
 }

@@ -65,7 +65,11 @@ export default function AdministratorUsersPage() {
         else await createUser.mutateAsync(values)
         setEditor(null)
         await refreshUsers()
-        setNotice(current.id ? 'User updated.' : 'User created.')
+        const identity = `${current.firstName} ${current.lastName} (${current.email})`
+        setNotice(
+          current.id ? 'User updated.' : 'User created.',
+          current.id ? `${identity} has been updated.` : `${identity} was added as a ${current.role.toLowerCase()}.`
+        )
       },
       { setBusy, setError, setNotice }
     )
@@ -79,7 +83,10 @@ export default function AdministratorUsersPage() {
         await deleteUser.mutateAsync({ id: current.id })
         setDeleting(null)
         await refreshUsers()
-        setNotice('User deleted.')
+        setNotice(
+          'User deleted.',
+          `${current.firstName} ${current.lastName} (${current.email}) was permanently removed.`
+        )
       },
       { setBusy, setError, setNotice }
     )
@@ -89,7 +96,13 @@ export default function AdministratorUsersPage() {
     await runAsyncAction(
       async () => {
         await revokeSessions.mutateAsync({ id })
-        setNotice('User sessions revoked.')
+        const current = users.data?.find((row) => row.id === id)
+        setNotice(
+          'User sessions revoked.',
+          current
+            ? `All active sessions for ${current.firstName} ${current.lastName} (${current.email}) were revoked.`
+            : undefined
+        )
       },
       { setBusy, setError, setNotice }
     )
@@ -102,7 +115,10 @@ export default function AdministratorUsersPage() {
       async () => {
         await deletePasskey.mutateAsync({ id, passkeyId })
         await queryClient.invalidateQueries({ queryKey: trpc.admin.users.details.queryKey({ id }) })
-        setNotice('Passkey deleted and user sessions revoked.')
+        setNotice(
+          'Passkey deleted and user sessions revoked.',
+          `The passkey and active sessions for ${editor.email} were removed.`
+        )
       },
       { setBusy, setError, setNotice }
     )
@@ -178,9 +194,9 @@ export default function AdministratorUsersPage() {
       filter: false,
       flex: 0,
       headerName: 'Actions',
+      minWidth: 0,
       pinned: 'right',
-      sortable: false,
-      width: 160
+      sortable: false
     }
   ]
 
@@ -208,7 +224,6 @@ export default function AdministratorUsersPage() {
           }}
           returnFocusLabel={editor.id ? `Edit ${users.data?.find((row) => row.id === editor.id)?.email}` : 'New user'}
           title={editor.id ? 'Edit user' : 'New user'}
-          width={800}
         >
           <Tabs
             disabled={busy}
@@ -290,10 +305,7 @@ export default function AdministratorUsersPage() {
                     ) : (
                       <UserMetadata busy={busy} details={details.data} onDeletePasskey={removePasskey} view={view} />
                     ),
-                    label:
-                      view === 'passkeys'
-                        ? `Passkeys${details.data ? ` (${details.data.passkeys.length})` : ''}`
-                        : 'Information',
+                    label: view === 'passkeys' ? 'Passkeys' : 'Information',
                     value: view
                   }))
                 : [])
@@ -363,6 +375,7 @@ export default function AdministratorUsersPage() {
           value={lockedFilter}
         />
         <IconButton
+          className="size-13 min-h-13"
           disabled={!search && roleFilter === 'all' && verificationFilter === 'all' && lockedFilter === 'all'}
           icon={RotateCw}
           label="Reset user filters"

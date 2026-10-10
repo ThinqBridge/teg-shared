@@ -44,5 +44,6 @@ model ProjectMember {
   @@index([projectId])
   @@index([userId])
   @@index([invitedById])
+  @@unique([projectId, userId])
   @@map("project_members")
 }

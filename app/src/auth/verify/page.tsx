@@ -64,7 +64,7 @@ export default function VerifyPage() {
         }
         setCooldown(60)
         setCode('')
-        setNotice('A new code has been sent.')
+        setNotice('A new code has been sent.', `A six-digit sign-in code was sent to ${verification.email}.`)
       },
       { setBusy, setError, setNotice }
     )

@@ -1,40 +1,37 @@
 import { CircleAlert, CircleCheck, Info } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Toaster } from 'sonner'
 
 export function Toast() {
-  const [host, setHost] = useState<HTMLElement>(() => document.body)
-
-  useEffect(() => {
-    const updateHost = () => setHost(document.querySelector<HTMLDialogElement>('dialog[open]') ?? document.body)
-    const observer = new MutationObserver(updateHost)
-    observer.observe(document.body, { attributeFilter: ['open'], attributes: true, childList: true, subtree: true })
-    updateHost()
-    return () => observer.disconnect()
-  }, [])
-
-  return createPortal(
+  return (
     <Toaster
       closeButton
       duration={5000}
       icons={{
-        error: <CircleAlert className="text-danger" size={20} />,
-        info: <Info className="text-info" size={20} />,
-        success: <CircleCheck className="text-success" size={20} />
+        error: <CircleAlert className="text-danger" size={28} />,
+        info: <Info className="text-info" size={28} />,
+        success: <CircleCheck className="text-success" size={28} />,
+        warning: <CircleAlert className="text-warning" size={28} />
       }}
-      position="bottom-right"
+      position="top-right"
       toastOptions={{
+        classNames: {
+          closeButton: 'thinqBridge-toast-close',
+          content: 'thinqBridge-toast-content',
+          description: 'thinqBridge-toast-description',
+          icon: 'thinqBridge-toast-icon',
+          title: 'thinqBridge-toast-title',
+          toast: 'thinqBridge-toast'
+        },
         style: {
           background: 'var(--background-elevated)',
           border: '1px solid var(--border-subtle)',
-          borderRadius: 8,
+          borderRadius: 14,
           color: 'var(--text-primary)',
-          fontFamily: 'inherit'
+          fontFamily: 'inherit',
+          width: 'min(520px, calc(100vw - 32px))'
         }
       }}
       visibleToasts={3}
-    />,
-    host
+    />
   )
 }

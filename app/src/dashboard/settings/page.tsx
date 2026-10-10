@@ -45,7 +45,7 @@ export default function Settings() {
         await queryClient.invalidateQueries({ queryKey: trpc.dashboard.queryKey() })
         setFirstName(givenName)
         setLastName(familyName)
-        setNotice('Profile updated.')
+        setNotice('Profile updated.', `${givenName} ${familyName} is now shown on your account.`)
       },
       { setBusy, setError, setNotice }
     )

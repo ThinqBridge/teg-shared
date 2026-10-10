@@ -113,7 +113,10 @@ export const adminRouter = router({
           'SELECT id, name, counter, "deviceType", "backedUp", transports, "createdAt", aaguid FROM passkeys WHERE "userId" = $1 ORDER BY "createdAt" DESC',
           [input.id]
         ),
-        ctx.database.query<{ count: string }>('SELECT count(*) AS count FROM projects WHERE "ownerId" = $1', [input.id])
+        ctx.database.query<{ count: string }>(
+          'SELECT count(DISTINCT p.id) AS count FROM projects p JOIN project_members m ON m.project_id = p.id WHERE m.user_id = $1',
+          [input.id]
+        )
       ])
       return {
         accounts: z

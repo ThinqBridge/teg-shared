@@ -15,7 +15,7 @@ export function Switch({
 }) {
   const id = useId()
   return (
-    <div className="flex min-w-0 items-center justify-between gap-4 py-2">
+    <div className="flex min-h-13 min-w-0 items-center justify-between gap-4 rounded-control border border-border bg-background-elevated px-4 py-3 transition-[border-color,box-shadow] focus-within:border-link focus-within:ring-3 focus-within:ring-link/15">
       <div className="grid min-w-0 gap-1">
         <label className="text-small font-medium" htmlFor={id}>
           {label}

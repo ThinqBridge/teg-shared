@@ -18,6 +18,7 @@ const app = express()
 
 const port = env.PORT
 const redis = rateLimitRedis
+const unmeteredAuthReads = new Set(['/api/auth/get-session', '/api/auth/passkey/generate-authenticate-options'])
 
 if (env.TRUSTED_PROXIES?.length) app.set('trust proxy', env.TRUSTED_PROXIES)
 await redis.connect()
@@ -33,6 +34,7 @@ app.use(
   rateLimit({
     legacyHeaders: false,
     limit: 100,
+    skip: (req) => env.NODE_ENV === 'development' || (req.method === 'GET' && unmeteredAuthReads.has(req.path)),
     standardHeaders: true,
     store: createRedisRateLimitStore(redis, 'thinqBridge:api:'),
     windowMs: 15 * 60 * 1000

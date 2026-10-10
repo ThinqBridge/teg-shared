@@ -68,6 +68,9 @@ export function DataGrid<Row extends { id: string }>({
           columnDefs={columns}
           defaultColDef={{ filter: true, flex: 1, minWidth: 140, resizable: true, sortable: true }}
           getRowId={({ data }) => data.id}
+          onFirstDataRendered={({ api: grid }) => {
+            requestAnimationFrame(() => grid.autoSizeColumns(['actions']))
+          }}
           onGridReady={updatePagination}
           onPaginationChanged={updatePagination}
           pagination

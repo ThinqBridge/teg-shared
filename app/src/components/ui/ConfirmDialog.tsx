@@ -1,5 +1,5 @@
-import { Trash2, X } from 'lucide-react'
-import { useId } from 'react'
+import { Trash2 } from 'lucide-react'
+import { useEffect, useId, useRef } from 'react'
 
 import { useModalDialog } from '../../utils/useModalDialog'
 import { Button } from './Button'
@@ -21,6 +21,10 @@ export function ConfirmDialog({
 }) {
   const id = useId()
   const dialog = useModalDialog(true, returnFocusLabel)
+  const cancel = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    cancel.current?.focus()
+  }, [])
   return (
     <dialog
       aria-describedby={`${id}-message`}
@@ -33,20 +37,23 @@ export function ConfirmDialog({
       ref={dialog}
       role="alertdialog"
     >
-      <div className="grid gap-3 p-6">
+      <div className="grid justify-items-center gap-4 px-8 pt-8 pb-6 text-center">
+        <div className="grid size-20 place-items-center rounded-full bg-danger/10 text-danger">
+          <Trash2 aria-hidden size={40} strokeWidth={1.8} />
+        </div>
         <h2 className="text-lead font-semibold" id={`${id}-title`}>
-          {title}
+          {title}?
         </h2>
         <p className="text-small text-text-secondary wrap-break-word" id={`${id}-message`}>
           {message}
         </p>
       </div>
-      <footer className="flex flex-wrap justify-end gap-3 border-t border-border-subtle bg-background-subtle px-6 py-4">
-        <Button autoFocus disabled={busy} icon={X} onClick={onCancel} variant="secondary">
-          Cancel deletion
+      <footer className="grid grid-cols-2 gap-3 px-8 pb-8">
+        <Button className="bg-danger text-white hover:bg-danger/90" loading={busy} onClick={onConfirm}>
+          {title}
         </Button>
-        <Button className="bg-danger text-white hover:bg-danger/90" icon={Trash2} loading={busy} onClick={onConfirm}>
-          Confirm {title.toLowerCase()}
+        <Button disabled={busy} onClick={onCancel} ref={cancel} variant="secondary">
+          Cancel
         </Button>
       </footer>
     </dialog>

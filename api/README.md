@@ -72,7 +72,7 @@ Client state management, including Redux, is not an authentication boundary. Kee
 
 ## Roles and Projects
 
-Accounts default to `USER`. Role changes are not accepted by signup or profile-update endpoints. A `USER` can list, create, edit, activate/deactivate, and delete their own projects. A `SUPERUSER` can view and manage projects belonging to any user and select an existing owner when creating a project. The creator is always the signed-in user, and regular users cannot assign another owner.
+Accounts default to `USER`. Role changes are not accepted by signup or profile-update endpoints. Project membership is separate from the account role: `OWNER` members manage a project and its membership, while `USER` members can view it. A `SUPERUSER` can manage all projects and set initial members. Regular users create projects with themselves as the initial `OWNER`. The creator is always the signed-in user.
 
 Promote an existing account through a trusted database administration session, using its email:
 
@@ -97,8 +97,8 @@ The drawer displays profile metadata, creation/update dates, account status, pro
 
 Administrator API endpoints are `admin.users.create`, `admin.users.list`, `admin.users.details`, `admin.users.update`, `admin.users.deletePasskey`, `admin.users.revokeSessions`, and `admin.users.delete`. Every request checks the current database role and lock state, not just a cached frontend role. Role changes revoke the target user's sessions. You cannot demote or delete yourself, and the last superuser is protected by transactional checks. Users referenced by projects, including audit references and deleted projects, cannot be deleted; lock the account instead of destroying project history.
 
-Project management is available at `/dashboard/projects`. The protected tRPC endpoints are `projects.list`, `projects.create`, `projects.update`, and `projects.delete`. Names are trimmed, required, and limited to 120 characters. Duplicate names per owner return a conflict. Deleted projects are hidden and retain deletion and modification audit fields; their names remain reserved for that owner.
+Project management is available at `/dashboard/projects`. The protected tRPC endpoints are `projects.list`, `projects.create`, `projects.update`, `projects.delete`, and `projects.memberOptions`. Names are trimmed, required, and limited to 120 characters. The schema permits duplicate project names. `active` is a boolean, displayed as a green tick or muted cross and edited using a switch. Deleted projects are hidden while membership and deletion/modification audit history are retained.
 
-Superusers can transfer an existing project to another user using the Owner field in the project editor. The new owner must exist, duplicate names for that owner are rejected, and the original creator is preserved while the administrator is recorded as the updater. The previous owner immediately loses access to the transferred project. Regular users cannot transfer ownership.
+Projects can have multiple owners and users. The editor supports adding/removing members and assigning Owner or User roles. Every project must keep at least one owner, all members must exist, and a user may only have one membership per project. Membership changes and project writes are transactional and serialize on the project row. Removed members immediately lose project access; demoted owners become read-only. Existing owners were backfilled as `OWNER` members by the `project_members` migration before removing `projects.ownerId`. No database reset was performed.
 
 The `user_roles` migration is additive and preserves existing users and projects. Other environments must generate the contract and apply pending migrations before running the updated API.

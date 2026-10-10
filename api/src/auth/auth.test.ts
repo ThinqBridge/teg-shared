@@ -73,7 +73,10 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     const migration = await getMigrations(auth.options)
     await migration.runMigrations()
     await database.query(
-      'CREATE TABLE projects (id text PRIMARY KEY, name text NOT NULL, active boolean NOT NULL DEFAULT true, "ownerId" text NOT NULL REFERENCES users(id), created_by text NOT NULL REFERENCES users(id), updated_by text REFERENCES users(id), deleted_by text REFERENCES users(id), deleted_at timestamptz, "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now(), UNIQUE (name, "ownerId"))'
+      'CREATE TABLE projects (id text PRIMARY KEY, name text NOT NULL, active boolean NOT NULL DEFAULT true, created_by text NOT NULL REFERENCES users(id), updated_by text REFERENCES users(id), deleted_by text REFERENCES users(id), deleted_at timestamptz, "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now())'
+    )
+    await database.query(
+      'CREATE TABLE project_members (id text PRIMARY KEY, project_id text NOT NULL REFERENCES projects(id), user_id text NOT NULL REFERENCES users(id), role text NOT NULL DEFAULT \'USER\', invited_by text REFERENCES users(id), joined_at timestamptz DEFAULT now(), "createdAt" timestamptz DEFAULT now(), "updatedAt" timestamptz DEFAULT now(), UNIQUE (project_id, user_id))'
     )
   })
 
@@ -244,58 +247,126 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     const context = { database, req: {}, res: {}, session: owner } as Context
     const ownerClient = projectsRouter.createCaller(context)
     const otherClient = projectsRouter.createCaller({ ...context, session: other })
-    await assert.rejects(ownerClient.create({ name: 'Wrong owner', ownerId: other.user.id }), { code: 'FORBIDDEN' })
+    await assert.rejects(
+      ownerClient.create({ members: [{ role: 'OWNER', userId: other.user.id }], name: 'Wrong owner' }),
+      { code: 'FORBIDDEN' }
+    )
     await assert.rejects(projectsRouter.createCaller({ ...context, session: null }).list(), { code: 'UNAUTHORIZED' })
     const created = await ownerClient.create({ name: 'First project' })
     assert.equal((await ownerClient.list()).length, 1)
     assert.equal((await otherClient.list()).length, 0)
-    await assert.rejects(otherClient.update({ active: false, id: created.id, name: 'Stolen' }), { code: 'NOT_FOUND' })
-    await assert.rejects(otherClient.delete({ id: created.id }), { code: 'NOT_FOUND' })
-    await assert.rejects(ownerClient.create({ name: 'First project' }), { code: 'CONFLICT' })
+    await assert.rejects(otherClient.details({ id: created.id }), { code: 'NOT_FOUND' })
+    const initialDetails = await ownerClient.details({ id: created.id })
+    assert.equal(initialDetails.project.createdById, owner.user.id)
+    assert.equal(initialDetails.project.createdBy?.email, owner.user.email)
+    assert.equal(initialDetails.project.updatedBy, null)
+    assert.equal(initialDetails.project.deletedAt, null)
+    assert.equal(initialDetails.members[0]?.invitedById, owner.user.id)
+    assert.ok(initialDetails.members[0]?.joinedAt instanceof Date)
+    assert.ok(initialDetails.members[0]?.createdAt instanceof Date)
+    await assert.rejects(otherClient.update({ active: false, id: created.id, name: 'Stolen' }), { code: 'FORBIDDEN' })
+    await assert.rejects(otherClient.delete({ id: created.id }), { code: 'FORBIDDEN' })
     await assert.rejects(ownerClient.create({ name: ' ' }), { code: 'BAD_REQUEST' })
     await ownerClient.update({ active: false, id: created.id, name: 'Updated' })
     assert.equal((await ownerClient.list())[0]?.active, false)
+    await ownerClient.update({
+      active: true,
+      id: created.id,
+      members: [
+        { role: 'OWNER', userId: owner.user.id },
+        { role: 'USER', userId: other.user.id }
+      ],
+      name: 'Shared'
+    })
+    assert.equal((await otherClient.list())[0]?.canManage, false)
+    const sharedDetails = await otherClient.details({ id: created.id })
+    assert.equal(sharedDetails.members.length, 2)
+    assert.equal(sharedDetails.project.updatedBy?.id, owner.user.id)
+    assert.equal(sharedDetails.members.find((entry) => entry.userId === other.user.id)?.role, 'USER')
+    assert.deepEqual(Object.keys(sharedDetails.members[0]?.invitedBy ?? {}).sort(), ['email', 'id', 'name'])
+    await assert.rejects(otherClient.memberOptions({ projectId: created.id }), { code: 'FORBIDDEN' })
+    assert.ok(
+      (await ownerClient.memberOptions({ projectId: created.id })).some((candidate) => candidate.id === other.user.id)
+    )
+    await assert.rejects(otherClient.update({ active: false, id: created.id, name: 'Member write' }), {
+      code: 'FORBIDDEN'
+    })
+    await assert.rejects(
+      ownerClient.update({
+        active: true,
+        id: created.id,
+        members: [{ role: 'USER', userId: other.user.id }],
+        name: 'No owner'
+      }),
+      { code: 'BAD_REQUEST' }
+    )
+    await assert.rejects(
+      ownerClient.update({
+        active: true,
+        id: created.id,
+        members: [
+          { role: 'OWNER', userId: owner.user.id },
+          { role: 'USER', userId: owner.user.id }
+        ],
+        name: 'Duplicate'
+      }),
+      { code: 'BAD_REQUEST' }
+    )
     await database.query('UPDATE users SET role = $1 WHERE id = $2', ['SUPERUSER', other.user.id])
     const superuser = { ...other, user: { ...other.user, role: 'SUPERUSER' } }
     const superClient = projectsRouter.createCaller({ ...context, session: superuser })
     assert.equal((await superClient.list()).length, 1)
-    const assigned = await superClient.create({ name: 'Assigned project', ownerId: owner.user.id })
+    const assigned = await superClient.create({
+      members: [
+        { role: 'OWNER', userId: owner.user.id },
+        { role: 'OWNER', userId: other.user.id }
+      ],
+      name: 'Assigned project'
+    })
     assert.equal(
       (await ownerClient.list()).some((project) => project.id === assigned.id),
       true
     )
-    const audit = (await database.query('SELECT created_by, "ownerId" FROM projects WHERE id = $1', [assigned.id]))
-      .rows[0]
+    const audit = (await database.query('SELECT created_by FROM projects WHERE id = $1', [assigned.id])).rows[0]
     assert.equal(audit.created_by, other.user.id)
-    assert.equal(audit.ownerId, owner.user.id)
-    await assert.rejects(superClient.create({ name: 'Missing owner', ownerId: 'missing-user' }), {
-      code: 'BAD_REQUEST'
-    })
+    assert.equal((await superClient.list()).find((project) => project.id === assigned.id)?.members.length, 2)
+    await assert.rejects(
+      superClient.create({ members: [{ role: 'OWNER', userId: 'missing-user' }], name: 'Missing owner' }),
+      {
+        code: 'BAD_REQUEST'
+      }
+    )
     await superClient.delete({ id: assigned.id })
     await assert.rejects(
-      ownerClient.update({ active: true, id: created.id, name: 'Transferred', ownerId: other.user.id }),
-      { code: 'FORBIDDEN' }
-    )
-    await assert.rejects(
-      superClient.update({ active: true, id: created.id, name: 'Transferred', ownerId: 'missing-user' }),
+      superClient.update({
+        active: true,
+        id: created.id,
+        members: [{ role: 'OWNER', userId: 'missing-user' }],
+        name: 'Transferred'
+      }),
       { code: 'BAD_REQUEST' }
     )
-    await superClient.update({ active: true, id: created.id, name: 'Transferred', ownerId: other.user.id })
+    await superClient.update({
+      active: true,
+      id: created.id,
+      members: [{ role: 'OWNER', userId: other.user.id }],
+      name: 'Transferred'
+    })
     assert.equal((await ownerClient.list()).length, 0)
+    await assert.rejects(ownerClient.details({ id: created.id }), { code: 'NOT_FOUND' })
+    assert.equal((await superClient.details({ id: created.id })).project.updatedById, other.user.id)
     await assert.rejects(ownerClient.update({ active: true, id: created.id, name: 'Old owner edit' }), {
-      code: 'NOT_FOUND'
+      code: 'FORBIDDEN'
     })
     const transferred = (
-      await database.query('SELECT "ownerId", created_by, updated_by FROM projects WHERE id = $1', [created.id])
+      await database.query('SELECT created_by, updated_by FROM projects WHERE id = $1', [created.id])
     ).rows[0]
-    assert.equal(transferred.ownerId, other.user.id)
     assert.equal(transferred.created_by, owner.user.id)
     assert.equal(transferred.updated_by, other.user.id)
-    const conflict = await superClient.create({ name: 'Duplicate transfer', ownerId: owner.user.id })
-    await assert.rejects(
-      superClient.update({ active: true, id: conflict.id, name: 'Transferred', ownerId: other.user.id }),
-      { code: 'CONFLICT' }
-    )
+    const conflict = await superClient.create({
+      members: [{ role: 'OWNER', userId: owner.user.id }],
+      name: 'Transferred'
+    })
     await superClient.delete({ id: conflict.id })
     await superClient.update({ active: true, id: created.id, name: 'Superuser update' })
     await superClient.delete({ id: created.id })
@@ -309,6 +380,7 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     assert.equal(stored.created_by, owner.user.id)
     assert.equal(stored.deleted_by, other.user.id)
     assert.equal(stored.updated_by, other.user.id)
+    await assert.rejects(superClient.details({ id: created.id }), { code: 'NOT_FOUND' })
     await assert.rejects(ownerClient.update({ active: true, id: created.id, name: 'Restore' }), { code: 'NOT_FOUND' })
   })
 
@@ -382,14 +454,14 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
       adminClient.users.update({ firstName: '', id: target.user.id, lastName: 'User', role: 'USER' }),
       { code: 'BAD_REQUEST' }
     )
-    await database.query('INSERT INTO projects (id, name, "ownerId", created_by) VALUES ($1, $2, $3, $3)', [
+    await database.query('INSERT INTO projects (id, name, created_by) VALUES ($1, $2, $3)', [
       randomUUID(),
       'Admin deletion guard',
       target.user.id
     ])
     await assert.rejects(adminClient.users.delete({ id: target.user.id }), { code: 'CONFLICT' })
     await adminClient.users.revokeSessions({ id: target.user.id })
-    await database.query('DELETE FROM projects WHERE "ownerId" = $1', [target.user.id])
+    await database.query('DELETE FROM projects WHERE created_by = $1', [target.user.id])
     await adminClient.users.delete({ id: target.user.id })
     assert.equal((await database.query('SELECT id FROM users WHERE id = $1', [target.user.id])).rowCount, 0)
     await database.query('UPDATE users SET role = $1 WHERE id = $2', ['USER', administrator.user.id])
