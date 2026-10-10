@@ -7,9 +7,10 @@ import { Link, useNavigate } from 'react-router'
 import type { VerificationState } from '../types'
 
 import { authClient } from '../../auth'
-import { Button, Feedback, PageHeading, TextField } from '../../components/ui'
+import { Button, PageHeading, TextField } from '../../components/ui'
 import { runAsyncAction } from '../../utils/async'
 import { isPasskeySupported, sendLoginCode } from '../../utils/auth'
+import { notificationFeedback } from '../../utils/notifications'
 
 export default function AuthPage({ register = false }: { register?: boolean }) {
   const navigate = useNavigate()
@@ -17,7 +18,7 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const { setError } = notificationFeedback
   const supportsPasskeys = isPasskeySupported()
 
   async function sendCode(event: FormEvent<HTMLFormElement>) {
@@ -99,7 +100,6 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
           type="email"
           value={email}
         />
-        {error && <Feedback>{error}</Feedback>}
         <Button icon={Mail} loading={busy} trailingIcon={ArrowRight} type="submit">
           Send login code
         </Button>

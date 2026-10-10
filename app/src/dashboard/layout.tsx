@@ -1,13 +1,22 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { LayoutDashboard, RotateCw, Settings as SettingsIcon } from 'lucide-react'
+import {
+  ArrowLeft,
+  FolderKanban,
+  LayoutDashboard,
+  RotateCw,
+  Settings as SettingsIcon,
+  Shield,
+  Users
+} from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
-import { AccountMenu } from '../components/AccountMenu'
-import { Brand, Button, Feedback, PageState } from '../components/ui'
+import { DashboardHeader } from '../components/DashboardHeader'
+import { Brand, Button, PageState } from '../components/ui'
 import { useTRPC } from '../trpc'
 import { runAsyncAction } from '../utils/async'
 import { signOutAndRedirect } from '../utils/auth'
+import { notificationFeedback } from '../utils/notifications'
 
 export default function DashboardLayout({ darkMode, onToggleTheme }: { darkMode: boolean; onToggleTheme: () => void }) {
   const trpc = useTRPC()
@@ -15,8 +24,9 @@ export default function DashboardLayout({ darkMode, onToggleTheme }: { darkMode:
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const location = useLocation()
+  const administrator = location.pathname.startsWith('/dashboard/admin')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const { setError } = notificationFeedback
 
   async function signOut() {
     await runAsyncAction(() => signOutAndRedirect(queryClient, navigate, 'We could not sign you out.'), {
@@ -44,32 +54,51 @@ export default function DashboardLayout({ darkMode, onToggleTheme }: { darkMode:
         className="flex min-w-0 flex-col gap-6 border-b border-border-subtle bg-background-subtle px-5 py-6 md:sticky md:top-0 md:row-span-2 md:h-dvh md:self-start md:border-r md:border-b-0"
       >
         <Brand className="mb-2" to="/dashboard" />
-        <nav aria-label="Dashboard" className="flex gap-2 md:grid md:gap-1">
-          <NavLink className={dashboardNavClassName} end to="/dashboard">
-            <LayoutDashboard size={18} /> Overview
-          </NavLink>
-          <NavLink className={dashboardNavClassName} to="/dashboard/settings">
-            <SettingsIcon size={18} /> Settings
-          </NavLink>
+        <nav aria-label="Dashboard" className="flex flex-wrap gap-2 md:grid md:gap-1">
+          {administrator ? (
+            <>
+              <NavLink className={dashboardNavClassName} to="/dashboard/admin/users">
+                <Users size={18} /> Users
+              </NavLink>
+              <NavLink className={dashboardNavClassName} to="/dashboard/admin/projects">
+                <FolderKanban size={18} /> Projects
+              </NavLink>
+              <NavLink className={dashboardNavClassName} end to="/dashboard">
+                <ArrowLeft size={18} /> Dashboard
+              </NavLink>
+            </>
+          ) : (
+            <>
+              <NavLink className={dashboardNavClassName} end to="/dashboard">
+                <LayoutDashboard size={18} /> Overview
+              </NavLink>
+              <NavLink className={dashboardNavClassName} to="/dashboard/settings">
+                <SettingsIcon size={18} /> Settings
+              </NavLink>
+              <NavLink className={dashboardNavClassName} to="/dashboard/projects">
+                <FolderKanban size={18} /> Projects
+              </NavLink>
+              {dashboard.data.user.role === 'SUPERUSER' && (
+                <NavLink className={dashboardNavClassName} to="/dashboard/admin">
+                  <Shield size={18} /> Administrator
+                </NavLink>
+              )}
+            </>
+          )}
         </nav>
-        <div className="min-w-0 md:mt-auto">
-          <AccountMenu
-            busy={busy}
-            darkMode={darkMode}
-            onSignOut={() => void signOut()}
-            onToggleTheme={onToggleTheme}
-            user={dashboard.data.user}
-          />
-        </div>
-        {error && <Feedback>{error}</Feedback>}
       </aside>
-      <header
-        aria-label="Dashboard header"
-        className="flex min-h-16 items-center border-b border-border-subtle px-6 py-4 text-small text-text-secondary lg:px-16"
+      <DashboardHeader
+        busy={busy}
+        darkMode={darkMode}
+        onSignOut={() => void signOut()}
+        onToggleTheme={onToggleTheme}
+        user={dashboard.data.user}
+      />
+      <main
+        className={
+          administrator ? 'min-w-0 w-full px-6 py-5 lg:px-8' : 'w-full max-w-content-md px-6 py-12 lg:px-8 lg:py-16'
+        }
       >
-        {location.pathname.startsWith('/dashboard/settings') ? 'Settings' : 'Overview'}
-      </header>
-      <main className="w-full max-w-content-md px-6 py-12 lg:px-16 lg:py-16">
         <Outlet context={dashboard.data.user} />
       </main>
     </div>

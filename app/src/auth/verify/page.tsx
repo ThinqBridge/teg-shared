@@ -7,9 +7,10 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import type { VerificationState } from '../types'
 
 import { authClient } from '../../auth'
-import { Button, Feedback, PageHeading, TextField } from '../../components/ui'
+import { Button, PageHeading, TextField } from '../../components/ui'
 import { runAsyncAction } from '../../utils/async'
 import { sendLoginCode } from '../../utils/auth'
+import { notificationFeedback } from '../../utils/notifications'
 
 export default function VerifyPage() {
   const navigate = useNavigate()
@@ -17,8 +18,7 @@ export default function VerifyPage() {
   const state = location.state as null | VerificationState
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const { setError, setNotice } = notificationFeedback
   const [cooldown, setCooldown] = useState(60)
 
   useEffect(() => {
@@ -99,8 +99,6 @@ export default function VerifyPage() {
           required
           value={code}
         />
-        {error && <Feedback>{error}</Feedback>}
-        {notice && <Feedback variant="success">{notice}</Feedback>}
         <Button disabled={code.length !== 6} icon={ArrowRight} loading={busy} type="submit">
           Verify and sign in
         </Button>

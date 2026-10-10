@@ -664,7 +664,21 @@
                   "kind": "scalar"
                 }
               },
+              "locked": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "role": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
@@ -749,8 +763,14 @@
                 "lastName": {
                   "column": "lastName"
                 },
+                "locked": {
+                  "column": "locked"
+                },
                 "name": {
                   "column": "name"
+                },
+                "role": {
+                  "column": "role"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -1382,9 +1402,27 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "locked": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "name": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "role": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "USER"
+                  },
                   "nullable": false
                 },
                 "updatedAt": {
@@ -1479,7 +1517,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "510c147561f349db55983e11f50ccdf08c5d56386474058a99c9a3684a0ed5a6"
+    "storageHash": "07b5a849319340b695348b4f32da435507a53847c7559727dc8f5bae15ddc19b"
   },
   "execution": {
     "executionHash": "06203718c8e00af825dd16ff1016a73cd4e375ba02d26b03a2a34371e84c04f2",

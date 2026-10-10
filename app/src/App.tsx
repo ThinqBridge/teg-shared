@@ -1,4 +1,5 @@
 import { RotateCw } from 'lucide-react'
+import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 
 import { authClient } from './auth'
@@ -6,14 +7,22 @@ import AuthPage from './auth/login/page'
 import VerifyPage from './auth/verify/page'
 import { Footer } from './components/Footer'
 import { Brand, Button, Feedback, PageState, ThemeToggle } from './components/ui'
+import AdministratorLayout from './dashboard/admin/layout'
+import AdministratorUsersPage from './dashboard/admin/users/page'
 import DashboardLayout from './dashboard/layout'
 import Overview from './dashboard/page'
+import ProjectsPage from './dashboard/projects/page'
 import Settings from './dashboard/settings/page'
 import { useTheme } from './theme'
+import { notificationFeedback } from './utils/notifications'
 
 function App() {
   const { darkMode, toggleTheme } = useTheme()
   const { data: session, error, isPending, refetch } = authClient.useSession()
+
+  useEffect(() => {
+    if (error) notificationFeedback.setError(error.message ?? 'Unable to connect. Please try again.')
+  }, [error])
 
   if (isPending) return <PageState loading title="Loading..." />
   if (error)
@@ -61,6 +70,12 @@ function App() {
         >
           <Route element={session ? <Overview user={session.user} /> : null} index />
           <Route element={<Settings />} path="settings" />
+          <Route element={<ProjectsPage />} path="projects" />
+          <Route element={<AdministratorLayout />} path="admin">
+            <Route element={<Navigate replace to="users" />} index />
+            <Route element={<AdministratorUsersPage />} path="users" />
+            <Route element={<ProjectsPage />} path="projects" />
+          </Route>
           <Route element={<Navigate replace to="/dashboard/settings" />} path="security" />
         </Route>
         <Route element={<Navigate replace to={session ? '/dashboard' : '/login'} />} path="*" />

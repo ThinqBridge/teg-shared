@@ -69,3 +69,36 @@ doppler run -- env TEST_REDIS_URL=redis://127.0.0.1:16379 npm test
 ```
 
 Client state management, including Redux, is not an authentication boundary. Keep security checks on the API; the frontend uses Better Auth and React Query for session and server state.
+
+## Roles and Projects
+
+Accounts default to `USER`. Role changes are not accepted by signup or profile-update endpoints. A `USER` can list, create, edit, activate/deactivate, and delete their own projects. A `SUPERUSER` can view and manage projects belonging to any user and select an existing owner when creating a project. The creator is always the signed-in user, and regular users cannot assign another owner.
+
+Promote an existing account through a trusted database administration session, using its email:
+
+```sql
+UPDATE users SET role = 'SUPERUSER', "updatedAt" = now()
+WHERE email = 'admin@example.com';
+```
+
+Use the database statement to bootstrap the first superuser. Afterward, use the Administrator section to manage roles. No account is automatically promoted. Only the two documented role values should be assigned.
+
+### Administrator Section
+
+`/dashboard/admin/users` and `/dashboard/admin/projects` are restricted to `SUPERUSER`. Both views use AG Grid Community with sorting, filtering, resizing, and pagination. Project actions reuse the existing protected project endpoints.
+
+The 800px user drawer separates the flat user form, Passkeys, and Information into tabs. It supports editing names, email addresses, and roles, locking/unlocking accounts, and deleting individual passkeys with confirmation. Email changes clear email verification, invalidate outstanding sign-in codes for both addresses, and revoke sessions. The new address must be verified through OTP sign-in. Duplicate email addresses are rejected.
+
+Administrators can create accounts with New user. Email and first/last names are required; role defaults to `USER` and accounts default to unlocked. Created accounts have an unverified email and no session or password. They verify their address through OTP on first sign-in. Action results throughout the app use dismissible toast notifications, including errors inside drawers; loading and retry states remain in place.
+
+Locking revokes sessions and blocks OTP requests, OTP/passkey sign-in, session creation, and protected API access. Only administrators can set the lock state; you cannot lock yourself or disable the last available superuser. Unlocking permits sign-in again but does not restore revoked sessions.
+
+The drawer displays profile metadata, creation/update dates, account status, project count, sessions with IP/user-agent and expiry, linked provider metadata, and passkey name, device type, backup status, transports, counter, AAGUID, and creation date. Tokens, passwords, and passkey public-key material are never returned by the metadata endpoint. Passkey deletion revokes the user's sessions; OTP remains available for unlocked accounts.
+
+Administrator API endpoints are `admin.users.create`, `admin.users.list`, `admin.users.details`, `admin.users.update`, `admin.users.deletePasskey`, `admin.users.revokeSessions`, and `admin.users.delete`. Every request checks the current database role and lock state, not just a cached frontend role. Role changes revoke the target user's sessions. You cannot demote or delete yourself, and the last superuser is protected by transactional checks. Users referenced by projects, including audit references and deleted projects, cannot be deleted; lock the account instead of destroying project history.
+
+Project management is available at `/dashboard/projects`. The protected tRPC endpoints are `projects.list`, `projects.create`, `projects.update`, and `projects.delete`. Names are trimmed, required, and limited to 120 characters. Duplicate names per owner return a conflict. Deleted projects are hidden and retain deletion and modification audit fields; their names remain reserved for that owner.
+
+Superusers can transfer an existing project to another user using the Owner field in the project editor. The new owner must exist, duplicate names for that owner are rejected, and the original creator is preserved while the administrator is recorded as the updater. The previous owner immediately loses access to the transferred project. Regular users cannot transfer ownership.
+
+The `user_roles` migration is additive and preserves existing users and projects. Other environments must generate the contract and apply pending migrations before running the updated API.

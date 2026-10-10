@@ -37,6 +37,19 @@ export function createAuth(options: AuthOptions) {
     appName: 'ThinqBridge',
     baseURL: options.baseURL,
     database: options.database,
+    databaseHooks: {
+      session: {
+        create: {
+          async before(session) {
+            const result = await options.database.query<{ locked: boolean }>('SELECT locked FROM users WHERE id = $1', [
+              session.userId
+            ])
+            if (result.rows[0]?.locked)
+              throw new APIError('FORBIDDEN', { code: 'ACCOUNT_LOCKED', message: 'This account is locked.' })
+          }
+        }
+      }
+    },
     hooks: {
       after: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== '/passkey/generate-authenticate-options') return
@@ -44,6 +57,17 @@ export function createAuth(options: AuthOptions) {
         if (response.success) return ctx.json({ ...response.data, userVerification: 'required' })
       }),
       before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === '/sign-in/email-otp' || ctx.path === '/email-otp/send-verification-otp') {
+          const email = z.email().safeParse(ctx.body?.email)
+          if (email.success) {
+            const result = await options.database.query<{ locked: boolean }>(
+              'SELECT locked FROM users WHERE lower(email) = $1',
+              [email.data.trim().toLowerCase()]
+            )
+            if (result.rows[0]?.locked)
+              throw new APIError('FORBIDDEN', { code: 'ACCOUNT_LOCKED', message: 'This account is locked.' })
+          }
+        }
         if (
           options.rateLimitEnabled !== false &&
           (ctx.path === '/email-otp/send-verification-otp' || ctx.path === '/sign-in/email-otp')
@@ -139,6 +163,14 @@ export function createAuth(options: AuthOptions) {
           required: true,
           type: 'string',
           validator: { input: z.string().trim().min(1).max(80) }
+        },
+        locked: { defaultValue: false, input: false, required: false, type: 'boolean' },
+        role: {
+          defaultValue: 'USER',
+          input: false,
+          required: false,
+          type: 'string',
+          validator: { input: z.enum(['SUPERUSER', 'USER']) }
         }
       },
       modelName: 'users'

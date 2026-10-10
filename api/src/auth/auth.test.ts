@@ -72,6 +72,9 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     })
     const migration = await getMigrations(auth.options)
     await migration.runMigrations()
+    await database.query(
+      'CREATE TABLE projects (id text PRIMARY KEY, name text NOT NULL, active boolean NOT NULL DEFAULT true, "ownerId" text NOT NULL REFERENCES users(id), created_by text NOT NULL REFERENCES users(id), updated_by text REFERENCES users(id), deleted_by text REFERENCES users(id), deleted_at timestamptz, "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now(), UNIQUE (name, "ownerId"))'
+    )
   })
 
   after(async () => {
@@ -164,7 +167,7 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     type Context = Awaited<ReturnType<typeof createContext>>
     const authenticated = await auth.api.getSession({ headers: new Headers({ cookie }) })
     assert.ok(authenticated)
-    const context = { req: {}, res: {}, session: authenticated } as Context
+    const context = { database, req: {}, res: {}, session: authenticated } as Context
     assert.equal((await appRouter.createCaller(context).dashboard()).user.email, email)
     await assert.rejects(appRouter.createCaller({ ...context, session: null }).dashboard(), { code: 'UNAUTHORIZED' })
 
@@ -210,6 +213,258 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
       `sign-in-otp-${expiredEmail}`
     ])
     assert.equal((await request('/sign-in/email-otp', { email: expiredEmail, otp: expiredCode })).status, 400)
+  })
+
+  it('prevents role escalation and enforces project ownership and superuser access', async () => {
+    async function actor(email: string) {
+      const response = await request('/sign-in/email-otp', {
+        email,
+        firstName: 'Project',
+        lastName: 'Owner',
+        name: 'Project Owner',
+        otp: await sendCode(email),
+        role: 'SUPERUSER'
+      })
+      assert.equal(response.status, 200)
+      const cookie = cookieFrom(response)
+      const session = await auth.api.getSession({ headers: new Headers({ cookie }) })
+      assert.ok(session)
+      assert.equal(session.user.role, 'USER')
+      await request('/update-user', { role: 'SUPERUSER' }, cookie)
+      assert.equal(
+        (await database.query('SELECT role FROM users WHERE id = $1', [session.user.id])).rows[0].role,
+        'USER'
+      )
+      return session
+    }
+    const owner = await actor('project-owner@example.invalid')
+    const other = await actor('project-other@example.invalid')
+    const { projectsRouter } = await import('../trpc/projects')
+    type Context = Awaited<ReturnType<typeof createContext>>
+    const context = { database, req: {}, res: {}, session: owner } as Context
+    const ownerClient = projectsRouter.createCaller(context)
+    const otherClient = projectsRouter.createCaller({ ...context, session: other })
+    await assert.rejects(ownerClient.create({ name: 'Wrong owner', ownerId: other.user.id }), { code: 'FORBIDDEN' })
+    await assert.rejects(projectsRouter.createCaller({ ...context, session: null }).list(), { code: 'UNAUTHORIZED' })
+    const created = await ownerClient.create({ name: 'First project' })
+    assert.equal((await ownerClient.list()).length, 1)
+    assert.equal((await otherClient.list()).length, 0)
+    await assert.rejects(otherClient.update({ active: false, id: created.id, name: 'Stolen' }), { code: 'NOT_FOUND' })
+    await assert.rejects(otherClient.delete({ id: created.id }), { code: 'NOT_FOUND' })
+    await assert.rejects(ownerClient.create({ name: 'First project' }), { code: 'CONFLICT' })
+    await assert.rejects(ownerClient.create({ name: ' ' }), { code: 'BAD_REQUEST' })
+    await ownerClient.update({ active: false, id: created.id, name: 'Updated' })
+    assert.equal((await ownerClient.list())[0]?.active, false)
+    await database.query('UPDATE users SET role = $1 WHERE id = $2', ['SUPERUSER', other.user.id])
+    const superuser = { ...other, user: { ...other.user, role: 'SUPERUSER' } }
+    const superClient = projectsRouter.createCaller({ ...context, session: superuser })
+    assert.equal((await superClient.list()).length, 1)
+    const assigned = await superClient.create({ name: 'Assigned project', ownerId: owner.user.id })
+    assert.equal(
+      (await ownerClient.list()).some((project) => project.id === assigned.id),
+      true
+    )
+    const audit = (await database.query('SELECT created_by, "ownerId" FROM projects WHERE id = $1', [assigned.id]))
+      .rows[0]
+    assert.equal(audit.created_by, other.user.id)
+    assert.equal(audit.ownerId, owner.user.id)
+    await assert.rejects(superClient.create({ name: 'Missing owner', ownerId: 'missing-user' }), {
+      code: 'BAD_REQUEST'
+    })
+    await superClient.delete({ id: assigned.id })
+    await assert.rejects(
+      ownerClient.update({ active: true, id: created.id, name: 'Transferred', ownerId: other.user.id }),
+      { code: 'FORBIDDEN' }
+    )
+    await assert.rejects(
+      superClient.update({ active: true, id: created.id, name: 'Transferred', ownerId: 'missing-user' }),
+      { code: 'BAD_REQUEST' }
+    )
+    await superClient.update({ active: true, id: created.id, name: 'Transferred', ownerId: other.user.id })
+    assert.equal((await ownerClient.list()).length, 0)
+    await assert.rejects(ownerClient.update({ active: true, id: created.id, name: 'Old owner edit' }), {
+      code: 'NOT_FOUND'
+    })
+    const transferred = (
+      await database.query('SELECT "ownerId", created_by, updated_by FROM projects WHERE id = $1', [created.id])
+    ).rows[0]
+    assert.equal(transferred.ownerId, other.user.id)
+    assert.equal(transferred.created_by, owner.user.id)
+    assert.equal(transferred.updated_by, other.user.id)
+    const conflict = await superClient.create({ name: 'Duplicate transfer', ownerId: owner.user.id })
+    await assert.rejects(
+      superClient.update({ active: true, id: conflict.id, name: 'Transferred', ownerId: other.user.id }),
+      { code: 'CONFLICT' }
+    )
+    await superClient.delete({ id: conflict.id })
+    await superClient.update({ active: true, id: created.id, name: 'Superuser update' })
+    await superClient.delete({ id: created.id })
+    assert.equal((await ownerClient.list()).length, 0)
+    const stored = (
+      await database.query('SELECT deleted_at, deleted_by, updated_by, created_by FROM projects WHERE id = $1', [
+        created.id
+      ])
+    ).rows[0]
+    assert.ok(stored.deleted_at)
+    assert.equal(stored.created_by, owner.user.id)
+    assert.equal(stored.deleted_by, other.user.id)
+    assert.equal(stored.updated_by, other.user.id)
+    await assert.rejects(ownerClient.update({ active: true, id: created.id, name: 'Restore' }), { code: 'NOT_FOUND' })
+  })
+
+  it('secures administrator user management and revokes sessions on role changes', async () => {
+    async function actor(email: string) {
+      const response = await request('/sign-in/email-otp', {
+        email,
+        firstName: 'Admin',
+        lastName: 'Test',
+        name: 'Admin Test',
+        otp: await sendCode(email)
+      })
+      assert.equal(response.status, 200)
+      const session = await auth.api.getSession({ headers: new Headers({ cookie: cookieFrom(response) }) })
+      assert.ok(session)
+      return session
+    }
+    const administrator = await actor('administrator@example.invalid')
+    const target = await actor('managed-user@example.invalid')
+    const { adminRouter } = await import('../trpc/admin')
+    type Context = Awaited<ReturnType<typeof createContext>>
+    const context = { database, req: {}, res: {}, session: administrator } as Context
+    await assert.rejects(adminRouter.createCaller({ ...context, session: null }).users.list(), { code: 'UNAUTHORIZED' })
+    await assert.rejects(adminRouter.createCaller(context).users.list(), { code: 'FORBIDDEN' })
+    await database.query('UPDATE users SET role = $1 WHERE id = $2', ['SUPERUSER', administrator.user.id])
+    const adminClient = adminRouter.createCaller(context)
+    await assert.rejects(
+      adminRouter
+        .createCaller({ ...context, session: target })
+        .users.create({ email: 'denied-create@example.invalid', firstName: 'Denied', lastName: 'User' }),
+      { code: 'FORBIDDEN' }
+    )
+    const createdUser = await adminClient.users.create({
+      email: 'Created-User@example.invalid',
+      firstName: 'Created',
+      lastName: 'User'
+    })
+    const createdDetails = await adminClient.users.details({ id: createdUser.id })
+    assert.equal(createdDetails.user.email, 'created-user@example.invalid')
+    assert.equal(createdDetails.user.role, 'USER')
+    assert.equal(createdDetails.user.emailVerified, false)
+    assert.equal(createdDetails.user.locked, false)
+    assert.equal(createdDetails.sessions.length, 0)
+    await assert.rejects(
+      adminClient.users.create({ email: 'created-user@example.invalid', firstName: 'Duplicate', lastName: 'User' }),
+      { code: 'CONFLICT' }
+    )
+    await assert.rejects(adminClient.users.create({ email: 'invalid', firstName: 'Bad', lastName: 'User' }), {
+      code: 'BAD_REQUEST'
+    })
+    const firstLogin = await request('/sign-in/email-otp', {
+      email: 'created-user@example.invalid',
+      otp: await sendCode('created-user@example.invalid')
+    })
+    assert.equal(firstLogin.status, 200)
+    assert.equal(userResponse.parse(await firstLogin.json()).user.emailVerified, true)
+    await adminClient.users.delete({ id: createdUser.id })
+    assert.ok((await adminClient.users.list()).some((user) => user.id === target.user.id))
+    await adminClient.users.update({ firstName: 'Updated', id: target.user.id, lastName: 'User', role: 'SUPERUSER' })
+    assert.equal(
+      (await database.query('SELECT role FROM users WHERE id = $1', [target.user.id])).rows[0].role,
+      'SUPERUSER'
+    )
+    assert.equal((await database.query('SELECT id FROM sessions WHERE "userId" = $1', [target.user.id])).rowCount, 0)
+    await assert.rejects(
+      adminClient.users.update({ firstName: 'Admin', id: administrator.user.id, lastName: 'Test', role: 'USER' }),
+      { code: 'FORBIDDEN' }
+    )
+    await assert.rejects(adminClient.users.delete({ id: administrator.user.id }), { code: 'FORBIDDEN' })
+    await assert.rejects(
+      adminClient.users.update({ firstName: '', id: target.user.id, lastName: 'User', role: 'USER' }),
+      { code: 'BAD_REQUEST' }
+    )
+    await database.query('INSERT INTO projects (id, name, "ownerId", created_by) VALUES ($1, $2, $3, $3)', [
+      randomUUID(),
+      'Admin deletion guard',
+      target.user.id
+    ])
+    await assert.rejects(adminClient.users.delete({ id: target.user.id }), { code: 'CONFLICT' })
+    await adminClient.users.revokeSessions({ id: target.user.id })
+    await database.query('DELETE FROM projects WHERE "ownerId" = $1', [target.user.id])
+    await adminClient.users.delete({ id: target.user.id })
+    assert.equal((await database.query('SELECT id FROM users WHERE id = $1', [target.user.id])).rowCount, 0)
+    await database.query('UPDATE users SET role = $1 WHERE id = $2', ['USER', administrator.user.id])
+    await assert.rejects(adminClient.users.list(), { code: 'FORBIDDEN' })
+  })
+
+  it('administers email, locks, metadata and passkeys without exposing credentials', async () => {
+    async function actor(email: string) {
+      const response = await request('/sign-in/email-otp', {
+        email,
+        firstName: 'Metadata',
+        lastName: 'Test',
+        name: 'Metadata Test',
+        otp: await sendCode(email)
+      })
+      assert.equal(response.status, 200)
+      const session = await auth.api.getSession({ headers: new Headers({ cookie: cookieFrom(response) }) })
+      assert.ok(session)
+      return session
+    }
+    const administrator = await actor('metadata-admin@example.invalid')
+    const target = await actor('metadata-user@example.invalid')
+    await database.query('UPDATE users SET role = $1 WHERE id = $2', ['SUPERUSER', administrator.user.id])
+    const { adminRouter } = await import('../trpc/admin')
+    const { projectsRouter } = await import('../trpc/projects')
+    type Context = Awaited<ReturnType<typeof createContext>>
+    const context = { database, req: {}, res: {}, session: administrator } as Context
+    const client = adminRouter.createCaller(context)
+    const fields = { firstName: 'Metadata', id: target.user.id, lastName: 'Test', role: 'USER' as const }
+    const passkeyId = randomUUID()
+    await database.query(
+      'INSERT INTO passkeys (id, "userId", "publicKey", "credentialID", counter, "deviceType", "backedUp") VALUES ($1, $2, $3, $4, 0, $5, false)',
+      [passkeyId, target.user.id, 'hidden-public-key', randomUUID(), 'singleDevice']
+    )
+    const details = await client.users.details({ id: target.user.id })
+    assert.equal(details.user.email, target.user.email)
+    assert.equal(details.passkeys.length, 1)
+    assert.ok(details.sessions.length > 0)
+    assert.equal('token' in details.sessions[0]!, false)
+    assert.equal('publicKey' in details.passkeys[0]!, false)
+    await assert.rejects(
+      adminRouter.createCaller({ ...context, session: target }).users.details({ id: target.user.id }),
+      { code: 'FORBIDDEN' }
+    )
+    await assert.rejects(client.users.deletePasskey({ id: administrator.user.id, passkeyId }), { code: 'NOT_FOUND' })
+    await client.users.deletePasskey({ id: target.user.id, passkeyId })
+    assert.equal((await client.users.details({ id: target.user.id })).passkeys.length, 0)
+    await assert.rejects(client.users.update({ ...fields, email: administrator.user.email }), { code: 'CONFLICT' })
+    await client.users.update({ ...fields, email: 'changed-metadata@example.invalid' })
+    const changed = await client.users.details({ id: target.user.id })
+    assert.equal(changed.user.emailVerified, false)
+    assert.equal(changed.user.email, 'changed-metadata@example.invalid')
+    assert.equal(changed.sessions.length, 0)
+    const code = await sendCode(changed.user.email)
+    await client.users.update({ ...fields, locked: true })
+    assert.equal((await request('/sign-in/email-otp', { email: changed.user.email, otp: code })).status, 403)
+    assert.equal(
+      (await request('/email-otp/send-verification-otp', { email: changed.user.email, type: 'sign-in' })).status,
+      403
+    )
+    await assert.rejects((await auth.$context).internalAdapter.createSession(target.user.id))
+    await assert.rejects(projectsRouter.createCaller({ ...context, session: target }).list(), { code: 'FORBIDDEN' })
+    await assert.rejects(
+      client.users.update({
+        firstName: 'Admin',
+        id: administrator.user.id,
+        lastName: 'Test',
+        locked: true,
+        role: 'SUPERUSER'
+      }),
+      { code: 'FORBIDDEN' }
+    )
+    await client.users.update({ ...fields, locked: false })
+    assert.equal((await client.users.details({ id: target.user.id })).user.locked, false)
+    await sendCode(changed.user.email)
   })
 
   it('requires a fresh session to delete passkeys and enforces ownership', async () => {

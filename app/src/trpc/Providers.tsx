@@ -1,15 +1,21 @@
 import type { AppRouter } from '@api/trpc/router'
 import type { ReactNode } from 'react'
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createTRPCClient, httpBatchLink } from '@trpc/client'
 import { useState } from 'react'
 
 import { env } from '../env'
+import { notificationFeedback } from '../utils/notifications'
 import { TRPCProvider as TRPCProviderAlias } from './'
 
 export function TRPCProvider({ children }: { children: ReactNode }) {
-  const [queryClient] = useState(() => new QueryClient())
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        queryCache: new QueryCache({ onError: (error) => notificationFeedback.setError(error.message) })
+      })
+  )
   const [trpcClient] = useState(() =>
     createTRPCClient<AppRouter>({
       links: [

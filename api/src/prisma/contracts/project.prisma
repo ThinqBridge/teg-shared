@@ -17,15 +17,32 @@ model Project {
   deletedBy   User?     @relation(fields: [deletedById], references: [id])
   deletedById String?   @map("deleted_by")
 
-  owner       User      @relation(fields: [ownerId], references: [id])
-  ownerId     String
-
-  @@index([ownerId])
   @@index([createdById])
   @@index([updatedById])
   @@index([deletedById])
 
-  @@unique([name, ownerId])
-
   @@map("projects")
+}
+
+model ProjectMember {
+  id          String   @id @default(uuid())
+  project     Project  @relation(fields: [projectId], references: [id])
+  projectId   String   @map("project_id")
+
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String   @map("user_id")
+
+  role        String   @default("USER")
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now())
+
+  joinedAt    DateTime @default(now()) @map("joined_at")
+  invitedBy   User?    @relation(fields: [invitedById], references: [id])
+  invitedById String?  @map("invited_by")
+
+  @@index([projectId])
+  @@index([userId])
+  @@index([invitedById])
+  @@map("project_members")
 }

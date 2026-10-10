@@ -8,9 +8,10 @@ import { useOutletContext } from 'react-router'
 import type { AuthUser } from '../../auth'
 
 import { authClient } from '../../auth'
-import { Button, Feedback, PageHeading, TextField } from '../../components/ui'
+import { Button, PageHeading, TextField } from '../../components/ui'
 import { useTRPC } from '../../trpc'
 import { runAsyncAction } from '../../utils/async'
+import { notificationFeedback } from '../../utils/notifications'
 import { Security } from '../components/Security'
 
 export default function Settings() {
@@ -18,8 +19,7 @@ export default function Settings() {
   const [firstName, setFirstName] = useState(user.firstName)
   const [lastName, setLastName] = useState(user.lastName)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const { setError, setNotice } = notificationFeedback
   const queryClient = useQueryClient()
   const trpc = useTRPC()
 
@@ -80,8 +80,6 @@ export default function Settings() {
             />
           </div>
           <TextField autoComplete="email" label="Email address" readOnly type="email" value={user.email} />
-          {error && <Feedback>{error}</Feedback>}
-          {notice && <Feedback variant="success">{notice}</Feedback>}
           <Button className="justify-self-start" icon={Save} loading={busy} type="submit">
             Save changes
           </Button>

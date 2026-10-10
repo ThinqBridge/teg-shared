@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Fingerprint, LogIn, Pencil, Plus, RotateCw, Save, Trash2, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { authClient } from '../../auth'
 import { Button, Feedback, IconButton, PageHeading, TextField } from '../../components/ui'
 import { runAsyncAction } from '../../utils/async'
 import { isPasskeySupported, signOutAndRedirect } from '../../utils/auth'
+import { notificationFeedback } from '../../utils/notifications'
 
 export function Security({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate()
@@ -16,10 +17,13 @@ export function Security({ embedded = false }: { embedded?: boolean }) {
   const [editingId, setEditingId] = useState<null | string>(null)
   const [editedName, setEditedName] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const { setError, setNotice } = notificationFeedback
   const [requiresSignIn, setRequiresSignIn] = useState(false)
   const supportsPasskeys = isPasskeySupported()
+
+  useEffect(() => {
+    if (listError) setError(listError.message ?? 'Unable to load passkeys.')
+  }, [listError, setError])
 
   async function addPasskey() {
     await runAsyncAction(
@@ -186,13 +190,11 @@ export function Security({ embedded = false }: { embedded?: boolean }) {
           </Button>
         </div>
         {!supportsPasskeys && <Feedback>Passkeys are not supported in this browser.</Feedback>}
-        {error && <Feedback>{error}</Feedback>}
         {requiresSignIn && (
           <Button className="mt-3" icon={LogIn} loading={busy} onClick={signInAgain} variant="secondary">
             Sign in again
           </Button>
         )}
-        {notice && <Feedback variant="success">{notice}</Feedback>}
       </section>
     </>
   )
