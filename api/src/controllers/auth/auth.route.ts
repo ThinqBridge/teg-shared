@@ -2,9 +2,9 @@ import { APIError } from 'better-auth/api'
 import { Pool } from 'pg'
 import { Resend } from 'resend'
 
-import { env } from '../env'
-import { authRateLimiter } from '../rate-limit'
-import { createAuth } from './config'
+import { env } from '../../env'
+import { authRateLimiter } from '../../rate-limit'
+import { createAuth } from './auth.config'
 
 export const authDatabase = new Pool({ connectionString: env.DATABASE_URL })
 

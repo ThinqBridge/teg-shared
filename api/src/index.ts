@@ -7,7 +7,7 @@ import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
 
-import { auth } from './auth'
+import { auth } from './controllers/auth/auth.route'
 import { env } from './env'
 import { rateLimitRedis } from './rate-limit'
 import { createContext } from './trpc'

@@ -4,6 +4,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   RotateCw,
+  Rss,
   Settings as SettingsIcon,
   Shield,
   Users
@@ -62,6 +63,9 @@ export default function DashboardLayout({ darkMode, onToggleTheme }: { darkMode:
               </NavLink>
               <NavLink className={dashboardNavClassName} to="/dashboard/admin/projects">
                 <FolderKanban size={18} /> Projects
+              </NavLink>
+              <NavLink className={dashboardNavClassName} to="/dashboard/admin/feeds">
+                <Rss size={18} /> Feeds
               </NavLink>
               <NavLink className={dashboardNavClassName} end to="/dashboard">
                 <ArrowLeft size={18} /> Dashboard

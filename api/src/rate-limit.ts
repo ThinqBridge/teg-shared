@@ -1,4 +1,4 @@
-import { createAuthRateLimiter } from './auth/rate-limit'
+import { createAuthRateLimiter } from './controllers/auth/auth.rate-limit'
 import { env } from './env'
 import { createRedisClient } from './utils/redis'
 

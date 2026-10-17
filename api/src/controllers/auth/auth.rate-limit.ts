@@ -2,7 +2,7 @@ import type { Options } from 'express-rate-limit'
 import type { RedisStore } from 'rate-limit-redis'
 import type { RedisClientType } from 'redis'
 
-import { createRedisRateLimitStore } from '../utils/redis'
+import { createRedisRateLimitStore } from '../../utils/redis'
 
 export interface AuthRateLimiter {
   consume: (

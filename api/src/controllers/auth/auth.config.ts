@@ -5,11 +5,11 @@ import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
 import { emailOTP } from 'better-auth/plugins'
 import { createHmac } from 'node:crypto'
-import { z } from 'zod'
 
-import type { AuthRateLimiter } from './rate-limit'
+import type { AuthRateLimiter } from './auth.rate-limit'
 
-import { validateAuthTransport } from './security'
+import { authEmailSchema, passkeyAuthenticateOptionsSchema, userNameSchema, userRoleSchema } from './auth.schema'
+import { validateAuthTransport } from './auth.security'
 
 interface AuthOptions {
   appURL: string
@@ -53,12 +53,12 @@ export function createAuth(options: AuthOptions) {
     hooks: {
       after: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== '/passkey/generate-authenticate-options') return
-        const response = z.object({ challenge: z.string() }).passthrough().safeParse(ctx.context.returned)
+        const response = passkeyAuthenticateOptionsSchema.safeParse(ctx.context.returned)
         if (response.success) return ctx.json({ ...response.data, userVerification: 'required' })
       }),
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === '/sign-in/email-otp' || ctx.path === '/email-otp/send-verification-otp') {
-          const email = z.email().safeParse(ctx.body?.email)
+          const email = authEmailSchema.safeParse(ctx.body?.email)
           if (email.success) {
             const result = await options.database.query<{ locked: boolean }>(
               'SELECT locked FROM users WHERE lower(email) = $1',
@@ -72,7 +72,7 @@ export function createAuth(options: AuthOptions) {
           options.rateLimitEnabled !== false &&
           (ctx.path === '/email-otp/send-verification-otp' || ctx.path === '/sign-in/email-otp')
         ) {
-          const email = z.email().safeParse(ctx.body?.email)
+          const email = authEmailSchema.safeParse(ctx.body?.email)
           if (email.success) {
             const identifier = createHmac('sha256', options.secret)
               .update(email.data.trim().toLowerCase())
@@ -157,12 +157,12 @@ export function createAuth(options: AuthOptions) {
         firstName: {
           required: true,
           type: 'string',
-          validator: { input: z.string().trim().min(1).max(80) }
+          validator: { input: userNameSchema }
         },
         lastName: {
           required: true,
           type: 'string',
-          validator: { input: z.string().trim().min(1).max(80) }
+          validator: { input: userNameSchema }
         },
         locked: { defaultValue: false, input: false, required: false, type: 'boolean' },
         role: {
@@ -170,7 +170,7 @@ export function createAuth(options: AuthOptions) {
           input: false,
           required: false,
           type: 'string',
-          validator: { input: z.enum(['SUPERUSER', 'USER']) }
+          validator: { input: userRoleSchema }
         }
       },
       modelName: 'users'

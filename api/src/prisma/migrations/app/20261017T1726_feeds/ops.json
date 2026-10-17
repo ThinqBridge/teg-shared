@@ -1,0 +1,314 @@
+[
+  {
+    "id": "rename.projects.camel_case",
+    "label": "Rename project and project member columns to camelCase",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "projects"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Rename projects columns, indexes and foreign keys",
+        "sql": "ALTER TABLE public.projects RENAME COLUMN created_by TO \"createdById\";\n            ALTER TABLE public.projects RENAME COLUMN updated_by TO \"updatedById\";\n            ALTER TABLE public.projects RENAME COLUMN deleted_by TO \"deletedById\";\n            ALTER TABLE public.projects RENAME COLUMN deleted_at TO \"deletedAt\";\n            ALTER INDEX public.projects_created_by_idx_e13bb8bf RENAME TO \"projects_createdById_idx_8bf640ed\";\n            ALTER INDEX public.projects_updated_by_idx_65a72f86 RENAME TO \"projects_updatedById_idx_d0517c24\";\n            ALTER INDEX public.projects_deleted_by_idx_60ab23a4 RENAME TO \"projects_deletedById_idx_6409fd1e\";\n            ALTER TABLE public.projects RENAME CONSTRAINT projects_created_by_fkey TO \"projects_createdById_fkey\";\n            ALTER TABLE public.projects RENAME CONSTRAINT projects_updated_by_fkey TO \"projects_updatedById_fkey\";\n            ALTER TABLE public.projects RENAME CONSTRAINT projects_deleted_by_fkey TO \"projects_deletedById_fkey\""
+      },
+      {
+        "description": "Rename project_members columns, indexes and constraints",
+        "sql": "ALTER TABLE public.project_members RENAME COLUMN project_id TO \"projectId\";\n            ALTER TABLE public.project_members RENAME COLUMN user_id TO \"userId\";\n            ALTER TABLE public.project_members RENAME COLUMN invited_by TO \"invitedById\";\n            ALTER TABLE public.project_members RENAME COLUMN joined_at TO \"joinedAt\";\n            ALTER TABLE public.project_members RENAME CONSTRAINT project_members_project_id_user_id_key TO \"project_members_projectId_userId_key\";\n            ALTER INDEX public.project_members_project_id_idx_6ad92603 RENAME TO \"project_members_projectId_idx_a96e4d92\";\n            ALTER INDEX public.project_members_user_id_idx_6c952402 RENAME TO \"project_members_userId_idx_a489d58a\";\n            ALTER INDEX public.project_members_invited_by_idx_2ee9cf82 RENAME TO \"project_members_invitedById_idx_61689f37\";\n            ALTER TABLE public.project_members RENAME CONSTRAINT project_members_project_id_fkey TO \"project_members_projectId_fkey\";\n            ALTER TABLE public.project_members RENAME CONSTRAINT project_members_user_id_fkey TO \"project_members_userId_fkey\";\n            ALTER TABLE public.project_members RENAME CONSTRAINT project_members_invited_by_fkey TO \"project_members_invitedById_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Renamed columns exist",
+        "sql": "SELECT count(*) = 8 AS result FROM information_schema.columns WHERE table_schema = 'public' AND (\n              (table_name = 'projects' AND column_name IN ('createdById', 'updatedById', 'deletedById', 'deletedAt')) OR\n              (table_name = 'project_members' AND column_name IN ('projectId', 'userId', 'invitedById', 'joinedAt')))"
+      }
+    ]
+  },
+  {
+    "id": "table.feeds",
+    "label": "Create table \"feeds\"",
+    "summary": "Creates table \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"feeds\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"feeds\"",
+        "sql": "CREATE TABLE \"public\".\"feeds\" (\n  \"active\" bool DEFAULT true NOT NULL,\n  \"attempts\" int4 DEFAULT 0 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdById\" text NOT NULL,\n  \"deletedAt\" timestamptz,\n  \"deletedById\" text,\n  \"id\" text NOT NULL,\n  \"lastAttempt\" timestamptz,\n  \"name\" text NOT NULL,\n  \"rss\" text NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updatedById\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"feeds\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.feeds.feeds_createdById_idx_8bf640ed",
+    "label": "Create index \"feeds_createdById_idx_8bf640ed\" on \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "feeds_createdById_idx_8bf640ed",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"feeds_createdById_idx_8bf640ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_createdById_idx_8bf640ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"feeds_createdById_idx_8bf640ed\"",
+        "sql": "CREATE INDEX \"feeds_createdById_idx_8bf640ed\" ON \"public\".\"feeds\" (\"createdById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"feeds_createdById_idx_8bf640ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_createdById_idx_8bf640ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.feeds.feeds_deletedById_idx_6409fd1e",
+    "label": "Create index \"feeds_deletedById_idx_6409fd1e\" on \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "feeds_deletedById_idx_6409fd1e",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"feeds_deletedById_idx_6409fd1e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"feeds_deletedById_idx_6409fd1e\"",
+        "sql": "CREATE INDEX \"feeds_deletedById_idx_6409fd1e\" ON \"public\".\"feeds\" (\"deletedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"feeds_deletedById_idx_6409fd1e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.feeds.feeds_updatedById_idx_d0517c24",
+    "label": "Create index \"feeds_updatedById_idx_d0517c24\" on \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "feeds_updatedById_idx_d0517c24",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"feeds_updatedById_idx_d0517c24\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_updatedById_idx_d0517c24\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"feeds_updatedById_idx_d0517c24\"",
+        "sql": "CREATE INDEX \"feeds_updatedById_idx_d0517c24\" ON \"public\".\"feeds\" (\"updatedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"feeds_updatedById_idx_d0517c24\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_updatedById_idx_d0517c24\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.feeds.feeds_createdById_fkey",
+    "label": "Add foreign key \"feeds_createdById_fkey\" on \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "feeds_createdById_fkey",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"feeds_createdById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_createdById_fkey",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"feeds_createdById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"feeds\"\nADD CONSTRAINT \"feeds_createdById_fkey\"\nFOREIGN KEY (\"createdById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"feeds_createdById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_createdById_fkey",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.feeds.feeds_updatedById_fkey",
+    "label": "Add foreign key \"feeds_updatedById_fkey\" on \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "feeds_updatedById_fkey",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"feeds_updatedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_updatedById_fkey",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"feeds_updatedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"feeds\"\nADD CONSTRAINT \"feeds_updatedById_fkey\"\nFOREIGN KEY (\"updatedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"feeds_updatedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_updatedById_fkey",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.feeds.feeds_deletedById_fkey",
+    "label": "Add foreign key \"feeds_deletedById_fkey\" on \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "feeds_deletedById_fkey",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"feeds_deletedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_deletedById_fkey",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"feeds_deletedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"feeds\"\nADD CONSTRAINT \"feeds_deletedById_fkey\"\nFOREIGN KEY (\"deletedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"feeds_deletedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_deletedById_fkey",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ]
+  }
+]

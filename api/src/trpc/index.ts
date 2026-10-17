@@ -3,7 +3,7 @@ import type { CreateExpressContextOptions } from '@trpc/server/adapters/express'
 import { initTRPC, TRPCError } from '@trpc/server'
 import { fromNodeHeaders } from 'better-auth/node'
 
-import { auth, authDatabase } from '../auth'
+import { auth, authDatabase } from '../controllers/auth/auth.route'
 import { requireAdministrator } from '../utils/authorization'
 
 export const createContext = async ({ req, res }: CreateExpressContextOptions) => {

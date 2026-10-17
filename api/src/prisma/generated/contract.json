@@ -8,6 +8,10 @@
       "model": "Account",
       "namespace": "public"
     },
+    "feeds": {
+      "model": "Feed",
+      "namespace": "public"
+    },
     "passkeys": {
       "model": "Passkey",
       "namespace": "public"
@@ -193,6 +197,186 @@
               },
               "namespaceId": "public",
               "table": "accounts"
+            }
+          },
+          "Feed": {
+            "fields": {
+              "active": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "attempts": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdById": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "deletedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "deletedById": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastAttempt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "rss": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedById": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "createdBy": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "createdById"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "deletedBy": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "deletedById"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "updatedBy": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "updatedById"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "active": {
+                  "column": "active"
+                },
+                "attempts": {
+                  "column": "attempts"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "createdById": {
+                  "column": "createdById"
+                },
+                "deletedAt": {
+                  "column": "deletedAt"
+                },
+                "deletedById": {
+                  "column": "deletedById"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "lastAttempt": {
+                  "column": "lastAttempt"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "rss": {
+                  "column": "rss"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "updatedById": {
+                  "column": "updatedById"
+                }
+              },
+              "namespaceId": "public",
+              "table": "feeds"
             }
           },
           "Passkey": {
@@ -458,13 +642,13 @@
                   "column": "createdAt"
                 },
                 "createdById": {
-                  "column": "created_by"
+                  "column": "createdById"
                 },
                 "deletedAt": {
-                  "column": "deleted_at"
+                  "column": "deletedAt"
                 },
                 "deletedById": {
-                  "column": "deleted_by"
+                  "column": "deletedById"
                 },
                 "id": {
                   "column": "id"
@@ -476,7 +660,7 @@
                   "column": "updatedAt"
                 },
                 "updatedById": {
-                  "column": "updated_by"
+                  "column": "updatedById"
                 }
               },
               "namespaceId": "public",
@@ -601,13 +785,13 @@
                   "column": "id"
                 },
                 "invitedById": {
-                  "column": "invited_by"
+                  "column": "invitedById"
                 },
                 "joinedAt": {
-                  "column": "joined_at"
+                  "column": "joinedAt"
                 },
                 "projectId": {
-                  "column": "project_id"
+                  "column": "projectId"
                 },
                 "role": {
                   "column": "role"
@@ -616,7 +800,7 @@
                   "column": "updatedAt"
                 },
                 "userId": {
-                  "column": "user_id"
+                  "column": "userId"
                 }
               },
               "namespaceId": "public",
@@ -1099,6 +1283,168 @@
               },
               "uniques": []
             },
+            "feeds": {
+              "columns": {
+                "active": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "attempts": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "createdById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "deletedAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
+                "deletedById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "lastAttempt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "rss": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "updatedById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "createdById"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "feeds"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                },
+                {
+                  "source": {
+                    "columns": [
+                      "updatedById"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "feeds"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                },
+                {
+                  "source": {
+                    "columns": [
+                      "deletedById"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "feeds"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "createdById"
+                  ],
+                  "name": "feeds_createdById_idx_8bf640ed",
+                  "prefix": "feeds_createdById_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "deletedById"
+                  ],
+                  "name": "feeds_deletedById_idx_6409fd1e",
+                  "prefix": "feeds_deletedById_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "updatedById"
+                  ],
+                  "name": "feeds_updatedById_idx_d0517c24",
+                  "prefix": "feeds_updatedById_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "passkeys": {
               "columns": {
                 "aaguid": {
@@ -1217,12 +1563,12 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "invited_by": {
+                "invitedById": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
                 },
-                "joined_at": {
+                "joinedAt": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
                   "default": {
@@ -1231,7 +1577,7 @@
                   },
                   "nullable": false
                 },
-                "project_id": {
+                "projectId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
@@ -1254,7 +1600,7 @@
                   },
                   "nullable": false
                 },
-                "user_id": {
+                "userId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
@@ -1264,7 +1610,7 @@
                 {
                   "source": {
                     "columns": [
-                      "project_id"
+                      "projectId"
                     ],
                     "namespaceId": "public",
                     "tableName": "project_members"
@@ -1280,7 +1626,7 @@
                 {
                   "source": {
                     "columns": [
-                      "user_id"
+                      "userId"
                     ],
                     "namespaceId": "public",
                     "tableName": "project_members"
@@ -1296,7 +1642,7 @@
                 {
                   "source": {
                     "columns": [
-                      "invited_by"
+                      "invitedById"
                     ],
                     "namespaceId": "public",
                     "tableName": "project_members"
@@ -1313,26 +1659,26 @@
               "indexes": [
                 {
                   "columns": [
-                    "invited_by"
+                    "invitedById"
                   ],
-                  "name": "project_members_invited_by_idx_2ee9cf82",
-                  "prefix": "project_members_invited_by_idx",
+                  "name": "project_members_invitedById_idx_61689f37",
+                  "prefix": "project_members_invitedById_idx",
                   "unique": false
                 },
                 {
                   "columns": [
-                    "project_id"
+                    "projectId"
                   ],
-                  "name": "project_members_project_id_idx_6ad92603",
-                  "prefix": "project_members_project_id_idx",
+                  "name": "project_members_projectId_idx_a96e4d92",
+                  "prefix": "project_members_projectId_idx",
                   "unique": false
                 },
                 {
                   "columns": [
-                    "user_id"
+                    "userId"
                   ],
-                  "name": "project_members_user_id_idx_6c952402",
-                  "prefix": "project_members_user_id_idx",
+                  "name": "project_members_userId_idx_a489d58a",
+                  "prefix": "project_members_userId_idx",
                   "unique": false
                 }
               ],
@@ -1344,8 +1690,8 @@
               "uniques": [
                 {
                   "columns": [
-                    "project_id",
-                    "user_id"
+                    "projectId",
+                    "userId"
                   ]
                 }
               ]
@@ -1370,17 +1716,17 @@
                   },
                   "nullable": false
                 },
-                "created_by": {
+                "createdById": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "deleted_at": {
+                "deletedAt": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
                   "nullable": true
                 },
-                "deleted_by": {
+                "deletedById": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -1404,7 +1750,7 @@
                   },
                   "nullable": false
                 },
-                "updated_by": {
+                "updatedById": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -1414,7 +1760,7 @@
                 {
                   "source": {
                     "columns": [
-                      "created_by"
+                      "createdById"
                     ],
                     "namespaceId": "public",
                     "tableName": "projects"
@@ -1430,7 +1776,7 @@
                 {
                   "source": {
                     "columns": [
-                      "updated_by"
+                      "updatedById"
                     ],
                     "namespaceId": "public",
                     "tableName": "projects"
@@ -1446,7 +1792,7 @@
                 {
                   "source": {
                     "columns": [
-                      "deleted_by"
+                      "deletedById"
                     ],
                     "namespaceId": "public",
                     "tableName": "projects"
@@ -1463,26 +1809,26 @@
               "indexes": [
                 {
                   "columns": [
-                    "created_by"
+                    "createdById"
                   ],
-                  "name": "projects_created_by_idx_e13bb8bf",
-                  "prefix": "projects_created_by_idx",
+                  "name": "projects_createdById_idx_8bf640ed",
+                  "prefix": "projects_createdById_idx",
                   "unique": false
                 },
                 {
                   "columns": [
-                    "deleted_by"
+                    "deletedById"
                   ],
-                  "name": "projects_deleted_by_idx_60ab23a4",
-                  "prefix": "projects_deleted_by_idx",
+                  "name": "projects_deletedById_idx_6409fd1e",
+                  "prefix": "projects_deletedById_idx",
                   "unique": false
                 },
                 {
                   "columns": [
-                    "updated_by"
+                    "updatedById"
                   ],
-                  "name": "projects_updated_by_idx_65a72f86",
-                  "prefix": "projects_updated_by_idx",
+                  "name": "projects_updatedById_idx_d0517c24",
+                  "prefix": "projects_updatedById_idx",
                   "unique": false
                 }
               ],
@@ -1748,10 +2094,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e90f538eb77fb1c3b01681adc04f6f9e5e47ad290fc68e74f8bce60314727dc6"
+    "storageHash": "193c9004a8e6471f8c756800bf7f8c4f05c8db7efbeb57c96e1cf7119e076e97"
   },
   "execution": {
-    "executionHash": "66e593f8349f8c19b2dc677b874500e5a18f58164b29ceb02dc7bacb70bf8194",
+    "executionHash": "277a76ba95c44ba9c90cd4bfd56143f6e41f171a4573b74d280ac20b8931d1aa",
     "mutations": {
       "defaults": [
         {
@@ -1761,6 +2107,17 @@
           },
           "ref": {
             "entry": "accounts",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "feeds",
             "field": "id",
             "namespace": "public"
           }

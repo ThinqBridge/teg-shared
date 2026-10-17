@@ -1,4 +1,4 @@
-import type { auth } from '@api/auth'
+import type { auth } from '@api/controllers/auth/auth.route'
 
 import { passkeyClient } from '@better-auth/passkey/client'
 import { emailOTPClient, inferAdditionalFields } from 'better-auth/client/plugins'

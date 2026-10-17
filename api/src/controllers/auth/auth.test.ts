@@ -9,13 +9,13 @@ import { after, before, describe, it } from 'node:test'
 import { Pool } from 'pg'
 import { z } from 'zod'
 
-import type { createContext } from '../trpc'
+import type { createContext } from '../../trpc'
 
-import { createRedisClient } from '../utils/redis'
-import { parseCommaSeparated } from '../utils/strings'
-import { createAuth } from './config'
-import { createAuthRateLimiter } from './rate-limit'
-import { validateAuthTransport } from './security'
+import { createRedisClient } from '../../utils/redis'
+import { parseCommaSeparated } from '../../utils/strings'
+import { createAuth } from './auth.config'
+import { createAuthRateLimiter } from './auth.rate-limit'
+import { validateAuthTransport } from './auth.security'
 
 const databaseURL = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL
 const redisURL = process.env.TEST_REDIS_URL ?? process.env.REDIS_URL
@@ -27,6 +27,7 @@ redis.on('error', () => console.error('Test Redis connection failed.'))
 const mailbox = new Map<string, string>()
 let admin: Pool
 let database: Pool
+let isolatedURL: URL
 let routerDatabase: Pool | undefined
 let auth: ReturnType<typeof createAuth>
 const userResponse = z.object({
@@ -57,8 +58,11 @@ after(async () => {
 describe('passwordless authentication', { skip: !databaseURL }, () => {
   before(async () => {
     admin = new Pool({ connectionString: databaseURL })
-    await admin.query(`CREATE SCHEMA "${schema}"`)
-    database = new Pool({ connectionString: databaseURL, options: `-c search_path=${schema}` })
+    // The ORM qualifies tables with the public schema, so isolate with a database instead of a schema.
+    await admin.query(`CREATE DATABASE "${schema}"`)
+    isolatedURL = new URL(databaseURL!)
+    isolatedURL.pathname = `/${schema}`
+    database = new Pool({ connectionString: isolatedURL.toString() })
     auth = createAuth({
       appURL: 'http://localhost:3000',
       baseURL: 'http://localhost:4000',
@@ -73,18 +77,22 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     const migration = await getMigrations(auth.options)
     await migration.runMigrations()
     await database.query(
-      'CREATE TABLE projects (id text PRIMARY KEY, name text NOT NULL, active boolean NOT NULL DEFAULT true, created_by text NOT NULL REFERENCES users(id), updated_by text REFERENCES users(id), deleted_by text REFERENCES users(id), deleted_at timestamptz, "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now())'
+      'CREATE TABLE projects (id text PRIMARY KEY, name text NOT NULL, active boolean NOT NULL DEFAULT true, "createdById" text NOT NULL REFERENCES users(id), "updatedById" text REFERENCES users(id), "deletedById" text REFERENCES users(id), "deletedAt" timestamptz, "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now())'
     )
     await database.query(
-      'CREATE TABLE project_members (id text PRIMARY KEY, project_id text NOT NULL REFERENCES projects(id), user_id text NOT NULL REFERENCES users(id), role text NOT NULL DEFAULT \'USER\', invited_by text REFERENCES users(id), joined_at timestamptz DEFAULT now(), "createdAt" timestamptz DEFAULT now(), "updatedAt" timestamptz DEFAULT now(), UNIQUE (project_id, user_id))'
+      'CREATE TABLE project_members (id text PRIMARY KEY, "projectId" text NOT NULL REFERENCES projects(id), "userId" text NOT NULL REFERENCES users(id), role text NOT NULL DEFAULT \'USER\', "invitedById" text REFERENCES users(id), "joinedAt" timestamptz NOT NULL DEFAULT now(), "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now(), UNIQUE ("projectId", "userId"))'
+    )
+    await database.query(
+      'CREATE TABLE feeds (id text PRIMARY KEY, name text NOT NULL, rss text NOT NULL, attempts int4 NOT NULL DEFAULT 0, "lastAttempt" timestamptz, active boolean NOT NULL DEFAULT true, "createdById" text NOT NULL REFERENCES users(id), "updatedById" text REFERENCES users(id), "deletedById" text REFERENCES users(id), "deletedAt" timestamptz, "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now())'
     )
   })
 
   after(async () => {
+    if (routerDatabase) await (await import('../../prisma')).db.close()
     await routerDatabase?.end()
     await database?.end()
     if (admin) {
-      await admin.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`)
+      await admin.query(`DROP DATABASE IF EXISTS "${schema}" WITH (FORCE)`)
       await admin.end()
     }
   })
@@ -160,13 +168,11 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     process.env.AUTH_SECRET ??= randomUUID() + randomUUID()
     process.env.AUTH_URL ??= 'http://localhost:4000'
     process.env.COOKIE_SECRET ??= randomUUID()
-    const isolatedURL = new URL(databaseURL!)
-    isolatedURL.searchParams.set('options', `-c search_path=${schema}`)
     process.env.DATABASE_URL = isolatedURL.toString()
     process.env.PORT ??= '4000'
     process.env.REDIS_URL ??= redisURL
-    const { appRouter } = await import('../trpc/router')
-    routerDatabase = (await import('../auth')).authDatabase
+    const { appRouter } = await import('../../trpc/router')
+    routerDatabase = (await import('./auth.route')).authDatabase
     type Context = Awaited<ReturnType<typeof createContext>>
     const authenticated = await auth.api.getSession({ headers: new Headers({ cookie }) })
     assert.ok(authenticated)
@@ -242,7 +248,7 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     }
     const owner = await actor('project-owner@example.invalid')
     const other = await actor('project-other@example.invalid')
-    const { projectsRouter } = await import('../trpc/projects')
+    const { projectRouter: projectsRouter } = await import('../project/project.route')
     type Context = Awaited<ReturnType<typeof createContext>>
     const context = { database, req: {}, res: {}, session: owner } as Context
     const ownerClient = projectsRouter.createCaller(context)
@@ -262,8 +268,8 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     assert.equal(initialDetails.project.updatedBy, null)
     assert.equal(initialDetails.project.deletedAt, null)
     assert.equal(initialDetails.members[0]?.invitedById, owner.user.id)
-    assert.ok(initialDetails.members[0]?.joinedAt instanceof Date)
-    assert.ok(initialDetails.members[0]?.createdAt instanceof Date)
+    assert.ok(!Number.isNaN(Date.parse(initialDetails.members[0]?.joinedAt ?? '')))
+    assert.ok(!Number.isNaN(Date.parse(initialDetails.members[0]?.createdAt ?? '')))
     await assert.rejects(otherClient.update({ active: false, id: created.id, name: 'Stolen' }), { code: 'FORBIDDEN' })
     await assert.rejects(otherClient.delete({ id: created.id }), { code: 'FORBIDDEN' })
     await assert.rejects(ownerClient.create({ name: ' ' }), { code: 'BAD_REQUEST' })
@@ -327,8 +333,8 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
       (await ownerClient.list()).some((project) => project.id === assigned.id),
       true
     )
-    const audit = (await database.query('SELECT created_by FROM projects WHERE id = $1', [assigned.id])).rows[0]
-    assert.equal(audit.created_by, other.user.id)
+    const audit = (await database.query('SELECT "createdById" FROM projects WHERE id = $1', [assigned.id])).rows[0]
+    assert.equal(audit.createdById, other.user.id)
     assert.equal((await superClient.list()).find((project) => project.id === assigned.id)?.members.length, 2)
     await assert.rejects(
       superClient.create({ members: [{ role: 'OWNER', userId: 'missing-user' }], name: 'Missing owner' }),
@@ -359,10 +365,10 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
       code: 'FORBIDDEN'
     })
     const transferred = (
-      await database.query('SELECT created_by, updated_by FROM projects WHERE id = $1', [created.id])
+      await database.query('SELECT "createdById", "updatedById" FROM projects WHERE id = $1', [created.id])
     ).rows[0]
-    assert.equal(transferred.created_by, owner.user.id)
-    assert.equal(transferred.updated_by, other.user.id)
+    assert.equal(transferred.createdById, owner.user.id)
+    assert.equal(transferred.updatedById, other.user.id)
     const conflict = await superClient.create({
       members: [{ role: 'OWNER', userId: owner.user.id }],
       name: 'Transferred'
@@ -372,16 +378,58 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     await superClient.delete({ id: created.id })
     assert.equal((await ownerClient.list()).length, 0)
     const stored = (
-      await database.query('SELECT deleted_at, deleted_by, updated_by, created_by FROM projects WHERE id = $1', [
-        created.id
-      ])
+      await database.query(
+        'SELECT "deletedAt", "deletedById", "updatedById", "createdById" FROM projects WHERE id = $1',
+        [created.id]
+      )
     ).rows[0]
-    assert.ok(stored.deleted_at)
-    assert.equal(stored.created_by, owner.user.id)
-    assert.equal(stored.deleted_by, other.user.id)
-    assert.equal(stored.updated_by, other.user.id)
+    assert.ok(stored.deletedAt)
+    assert.equal(stored.createdById, owner.user.id)
+    assert.equal(stored.deletedById, other.user.id)
+    assert.equal(stored.updatedById, other.user.id)
     await assert.rejects(superClient.details({ id: created.id }), { code: 'NOT_FOUND' })
     await assert.rejects(ownerClient.update({ active: true, id: created.id, name: 'Restore' }), { code: 'NOT_FOUND' })
+  })
+
+  it('restricts feed management to administrators and validates feeds', async () => {
+    const response = await request('/sign-in/email-otp', {
+      email: 'feed-admin@example.invalid',
+      firstName: 'Feed',
+      lastName: 'Admin',
+      name: 'Feed Admin',
+      otp: await sendCode('feed-admin@example.invalid')
+    })
+    assert.equal(response.status, 200)
+    const session = await auth.api.getSession({ headers: new Headers({ cookie: cookieFrom(response) }) })
+    assert.ok(session)
+    const { feedRouter } = await import('../feed/feed.route')
+    type Context = Awaited<ReturnType<typeof createContext>>
+    const context = { database, req: {}, res: {}, session } as Context
+    await assert.rejects(feedRouter.createCaller(context).list(), { code: 'FORBIDDEN' })
+    await database.query('UPDATE users SET role = $1 WHERE id = $2', ['SUPERUSER', session.user.id])
+    const client = feedRouter.createCaller(context)
+    await assert.rejects(client.create({ name: 'Bad', rss: 'ftp://example.invalid/feed' }), { code: 'BAD_REQUEST' })
+    await assert.rejects(client.create({ name: ' ', rss: 'https://example.invalid/feed' }), { code: 'BAD_REQUEST' })
+    const created = await client.create({ name: 'News', rss: 'https://example.invalid/feed' })
+    await assert.rejects(client.create({ name: 'Duplicate', rss: 'https://example.invalid/feed' }), {
+      code: 'CONFLICT'
+    })
+    const [listed] = await client.list()
+    assert.equal(listed?.id, created.id)
+    assert.equal(listed?.attempts, 0)
+    assert.equal(listed?.lastAttempt, null)
+    await client.update({ active: false, id: created.id, name: 'Updated', rss: 'https://example.invalid/rss' })
+    const details = await client.details({ id: created.id })
+    assert.equal(details.active, false)
+    assert.equal(details.rss, 'https://example.invalid/rss')
+    assert.equal(details.createdBy?.id, session.user.id)
+    assert.equal(details.updatedById, session.user.id)
+    await client.delete({ id: created.id })
+    assert.equal((await client.list()).length, 0)
+    await assert.rejects(client.details({ id: created.id }), { code: 'NOT_FOUND' })
+    assert.ok((await database.query('SELECT "deletedAt" FROM feeds WHERE id = $1', [created.id])).rows[0].deletedAt)
+    await database.query('DELETE FROM feeds WHERE "createdById" = $1', [session.user.id])
+    await database.query('UPDATE users SET role = $1 WHERE id = $2', ['USER', session.user.id])
   })
 
   it('secures administrator user management and revokes sessions on role changes', async () => {
@@ -400,7 +448,7 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     }
     const administrator = await actor('administrator@example.invalid')
     const target = await actor('managed-user@example.invalid')
-    const { adminRouter } = await import('../trpc/admin')
+    const { adminRouter } = await import('../../trpc/admin')
     type Context = Awaited<ReturnType<typeof createContext>>
     const context = { database, req: {}, res: {}, session: administrator } as Context
     await assert.rejects(adminRouter.createCaller({ ...context, session: null }).users.list(), { code: 'UNAUTHORIZED' })
@@ -454,14 +502,14 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
       adminClient.users.update({ firstName: '', id: target.user.id, lastName: 'User', role: 'USER' }),
       { code: 'BAD_REQUEST' }
     )
-    await database.query('INSERT INTO projects (id, name, created_by) VALUES ($1, $2, $3)', [
+    await database.query('INSERT INTO projects (id, name, "createdById") VALUES ($1, $2, $3)', [
       randomUUID(),
       'Admin deletion guard',
       target.user.id
     ])
     await assert.rejects(adminClient.users.delete({ id: target.user.id }), { code: 'CONFLICT' })
     await adminClient.users.revokeSessions({ id: target.user.id })
-    await database.query('DELETE FROM projects WHERE created_by = $1', [target.user.id])
+    await database.query('DELETE FROM projects WHERE "createdById" = $1', [target.user.id])
     await adminClient.users.delete({ id: target.user.id })
     assert.equal((await database.query('SELECT id FROM users WHERE id = $1', [target.user.id])).rowCount, 0)
     await database.query('UPDATE users SET role = $1 WHERE id = $2', ['USER', administrator.user.id])
@@ -485,8 +533,8 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     const administrator = await actor('metadata-admin@example.invalid')
     const target = await actor('metadata-user@example.invalid')
     await database.query('UPDATE users SET role = $1 WHERE id = $2', ['SUPERUSER', administrator.user.id])
-    const { adminRouter } = await import('../trpc/admin')
-    const { projectsRouter } = await import('../trpc/projects')
+    const { adminRouter } = await import('../../trpc/admin')
+    const { projectRouter: projectsRouter } = await import('../project/project.route')
     type Context = Awaited<ReturnType<typeof createContext>>
     const context = { database, req: {}, res: {}, session: administrator } as Context
     const client = adminRouter.createCaller(context)

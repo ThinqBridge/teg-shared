@@ -1,7 +1,7 @@
 import { createEnv } from '@t3-oss/env-core'
 import { z } from 'zod'
 
-import { validateAuthTransport } from './auth/security'
+import { validateAuthTransport } from './controllers/auth/auth.security'
 import { parseCommaSeparated } from './utils/strings'
 
 export const env = createEnv({

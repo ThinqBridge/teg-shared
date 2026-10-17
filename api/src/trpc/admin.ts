@@ -114,7 +114,7 @@ export const adminRouter = router({
           [input.id]
         ),
         ctx.database.query<{ count: string }>(
-          'SELECT count(DISTINCT p.id) AS count FROM projects p JOIN project_members m ON m.project_id = p.id WHERE m.user_id = $1',
+          'SELECT count(DISTINCT p.id) AS count FROM projects p JOIN project_members m ON m."projectId" = p.id WHERE m."userId" = $1',
           [input.id]
         )
       ])

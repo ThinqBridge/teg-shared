@@ -8,14 +8,14 @@ model Project {
   updatedAt   DateTime  @default(now())
 
   createdBy   User      @relation(fields: [createdById], references: [id])
-  createdById String    @map("created_by")
+  createdById String
 
   updatedBy   User?     @relation(fields: [updatedById], references: [id])
-  updatedById String?   @map("updated_by")
+  updatedById String?
 
-  deletedAt   DateTime? @map("deleted_at")
+  deletedAt   DateTime?
   deletedBy   User?     @relation(fields: [deletedById], references: [id])
-  deletedById String?   @map("deleted_by")
+  deletedById String?
 
   @@index([createdById])
   @@index([updatedById])
@@ -27,19 +27,19 @@ model Project {
 model ProjectMember {
   id          String   @id @default(uuid())
   project     Project  @relation(fields: [projectId], references: [id])
-  projectId   String   @map("project_id")
+  projectId   String
 
   user        User     @relation(fields: [userId], references: [id])
-  userId      String   @map("user_id")
+  userId      String
 
   role        String   @default("USER")
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @default(now())
 
-  joinedAt    DateTime @default(now()) @map("joined_at")
+  joinedAt    DateTime @default(now())
   invitedBy   User?    @relation(fields: [invitedById], references: [id])
-  invitedById String?  @map("invited_by")
+  invitedById String?
 
   @@index([projectId])
   @@index([userId])

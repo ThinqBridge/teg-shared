@@ -1,0 +1,30 @@
+// use prisma-8
+model Feed {
+  id          String    @id @default(uuid())
+  name        String
+  rss         String
+
+  attempts    Int       @default(0)
+  lastAttempt DateTime?
+
+  active      Boolean   @default(true)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now())
+
+  createdBy   User      @relation(fields: [createdById], references: [id])
+  createdById String
+
+  updatedBy   User?     @relation(fields: [updatedById], references: [id])
+  updatedById String?
+
+  deletedAt   DateTime?
+  deletedBy   User?     @relation(fields: [deletedById], references: [id])
+  deletedById String?
+
+  @@index([createdById])
+  @@index([updatedById])
+  @@index([deletedById])
+
+  @@map("feeds")
+}
