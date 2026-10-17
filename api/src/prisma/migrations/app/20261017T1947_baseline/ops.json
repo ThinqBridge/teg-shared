@@ -1,0 +1,2917 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.accounts",
+    "label": "Create table \"accounts\"",
+    "summary": "Creates table \"accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"accounts\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"accounts\"",
+        "sql": "CREATE TABLE \"public\".\"accounts\" (\n  \"accessToken\" text,\n  \"accessTokenExpiresAt\" timestamptz,\n  \"accountId\" text NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"idToken\" text,\n  \"password\" text,\n  \"providerId\" text NOT NULL,\n  \"refreshToken\" text,\n  \"refreshTokenExpiresAt\" timestamptz,\n  \"scope\" text,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"accounts\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.articles",
+    "label": "Create table \"articles\"",
+    "summary": "Creates table \"articles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"articles\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"articles\"",
+        "sql": "CREATE TABLE \"public\".\"articles\" (\n  \"author\" text,\n  \"contentHash\" text,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdById\" text,\n  \"deletedAt\" timestamptz,\n  \"deletedById\" text,\n  \"description\" text,\n  \"extractedAt\" timestamptz,\n  \"id\" text NOT NULL,\n  \"ideaText\" text,\n  \"imageUrl\" text,\n  \"kind\" text DEFAULT 'LINK' NOT NULL,\n  \"language\" text,\n  \"publishedAt\" timestamptz,\n  \"siteName\" text,\n  \"title\" text NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updatedById\" text,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"articles_kind_check_e45d6b84\" CHECK (\"kind\" IN ('LINK', 'IDEA'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"articles\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.feeds",
+    "label": "Create table \"feeds\"",
+    "summary": "Creates table \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"feeds\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"feeds\"",
+        "sql": "CREATE TABLE \"public\".\"feeds\" (\n  \"active\" bool DEFAULT true NOT NULL,\n  \"attempts\" int4 DEFAULT 0 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdById\" text NOT NULL,\n  \"deletedAt\" timestamptz,\n  \"deletedById\" text,\n  \"etag\" text,\n  \"httpLastModified\" text,\n  \"id\" text NOT NULL,\n  \"lastAttempt\" timestamptz,\n  \"lastError\" text,\n  \"lastSuccessAt\" timestamptz,\n  \"name\" text NOT NULL,\n  \"nextFetchAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"rss\" text NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updatedById\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"feeds\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.links",
+    "label": "Create table \"links\"",
+    "summary": "Creates table \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"links\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"links\"",
+        "sql": "CREATE TABLE \"public\".\"links\" (\n  \"active\" bool DEFAULT true NOT NULL,\n  \"articleId\" text,\n  \"attempts\" int4 DEFAULT 0 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdById\" text NOT NULL,\n  \"deletedAt\" timestamptz,\n  \"deletedById\" text,\n  \"feedId\" text,\n  \"id\" text NOT NULL,\n  \"lastAttempt\" timestamptz,\n  \"lastError\" text,\n  \"lastSeenAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"nextAttemptAt\" timestamptz,\n  \"sourceGuid\" text,\n  \"status\" text DEFAULT 'PENDING' NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updatedById\" text,\n  \"url\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"links_status_check_b51d2871\" CHECK (\"status\" IN ('PENDING', 'DONE', 'FAILED'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"links\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.passkeys",
+    "label": "Create table \"passkeys\"",
+    "summary": "Creates table \"passkeys\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "passkeys"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"passkeys\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"passkeys\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"passkeys\"",
+        "sql": "CREATE TABLE \"public\".\"passkeys\" (\n  \"aaguid\" text,\n  \"backedUp\" bool NOT NULL,\n  \"counter\" int4 NOT NULL,\n  \"createdAt\" timestamptz,\n  \"credentialID\" text NOT NULL,\n  \"deviceType\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"name\" text,\n  \"publicKey\" text NOT NULL,\n  \"transports\" text,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"passkeys\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"passkeys\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.project_members",
+    "label": "Create table \"project_members\"",
+    "summary": "Creates table \"project_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "project_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"project_members\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"project_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"project_members\"",
+        "sql": "CREATE TABLE \"public\".\"project_members\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"invitedById\" text,\n  \"joinedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"projectId\" text NOT NULL,\n  \"role\" text DEFAULT 'USER' NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"project_members\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"project_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.projects",
+    "label": "Create table \"projects\"",
+    "summary": "Creates table \"projects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "projects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"projects\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"projects\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"projects\"",
+        "sql": "CREATE TABLE \"public\".\"projects\" (\n  \"active\" bool DEFAULT true NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdById\" text NOT NULL,\n  \"deletedAt\" timestamptz,\n  \"deletedById\" text,\n  \"id\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updatedById\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"projects\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"projects\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.sessions",
+    "label": "Create table \"sessions\"",
+    "summary": "Creates table \"sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"sessions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sessions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"sessions\"",
+        "sql": "CREATE TABLE \"public\".\"sessions\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"expiresAt\" timestamptz NOT NULL,\n  \"id\" text NOT NULL,\n  \"ipAddress\" text,\n  \"token\" text NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"userAgent\" text,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"sessions\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sessions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.summaries",
+    "label": "Create table \"summaries\"",
+    "summary": "Creates table \"summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"summaries\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"summaries\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"summaries\"",
+        "sql": "CREATE TABLE \"public\".\"summaries\" (\n  \"articleId\" text NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdById\" text,\n  \"deletedAt\" timestamptz,\n  \"deletedById\" text,\n  \"embeddedAt\" timestamptz,\n  \"embedding\" vector(1536),\n  \"embeddingModel\" text,\n  \"generatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"language\" text,\n  \"modelName\" text NOT NULL,\n  \"promptVersion\" text NOT NULL,\n  \"sourceContentHash\" text NOT NULL,\n  \"summary\" text NOT NULL,\n  \"tokenCount\" int4,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updatedById\" text,\n  \"version\" int4 DEFAULT 1 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"summaries\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"summaries\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.users",
+    "label": "Create table \"users\"",
+    "summary": "Creates table \"users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"users\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"users\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"users\"",
+        "sql": "CREATE TABLE \"public\".\"users\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"email\" text NOT NULL,\n  \"emailVerified\" bool DEFAULT false NOT NULL,\n  \"firstName\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"image\" text,\n  \"lastName\" text NOT NULL,\n  \"locked\" bool DEFAULT false NOT NULL,\n  \"name\" text NOT NULL,\n  \"role\" text DEFAULT 'USER' NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"users\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"users\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.verifications",
+    "label": "Create table \"verifications\"",
+    "summary": "Creates table \"verifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"verifications\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"verifications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"verifications\"",
+        "sql": "CREATE TABLE \"public\".\"verifications\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"expiresAt\" timestamptz NOT NULL,\n  \"id\" text NOT NULL,\n  \"identifier\" text NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"value\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"verifications\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"verifications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.feeds.feeds_rss_key",
+    "label": "Add unique constraint on \"feeds\" (rss)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "feeds_rss_key",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"feeds_rss_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_rss_key",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"feeds_rss_key\"",
+        "sql": "ALTER TABLE \"public\".\"feeds\" ADD CONSTRAINT \"feeds_rss_key\" UNIQUE (\"rss\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"feeds_rss_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_rss_key",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.links.links_url_key",
+    "label": "Add unique constraint on \"links\" (url)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "links_url_key",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"links_url_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_url_key",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"links_url_key\"",
+        "sql": "ALTER TABLE \"public\".\"links\" ADD CONSTRAINT \"links_url_key\" UNIQUE (\"url\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"links_url_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_url_key",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.links.links_articleId_key",
+    "label": "Add unique constraint on \"links\" (articleId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "links_articleId_key",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"links_articleId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_articleId_key",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"links_articleId_key\"",
+        "sql": "ALTER TABLE \"public\".\"links\" ADD CONSTRAINT \"links_articleId_key\" UNIQUE (\"articleId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"links_articleId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_articleId_key",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.links.links_feedId_sourceGuid_key",
+    "label": "Add unique constraint on \"links\" (feedId, sourceGuid)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "links_feedId_sourceGuid_key",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"links_feedId_sourceGuid_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_feedId_sourceGuid_key",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"links_feedId_sourceGuid_key\"",
+        "sql": "ALTER TABLE \"public\".\"links\" ADD CONSTRAINT \"links_feedId_sourceGuid_key\" UNIQUE (\"feedId\", \"sourceGuid\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"links_feedId_sourceGuid_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_feedId_sourceGuid_key",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.project_members.project_members_projectId_userId_key",
+    "label": "Add unique constraint on \"project_members\" (projectId, userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "project_members_projectId_userId_key",
+        "table": "project_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"project_members_projectId_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "project_members_projectId_userId_key",
+          "public",
+          "\"public\".\"project_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"project_members_projectId_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"project_members\" ADD CONSTRAINT \"project_members_projectId_userId_key\" UNIQUE (\"projectId\", \"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"project_members_projectId_userId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "project_members_projectId_userId_key",
+          "public",
+          "\"public\".\"project_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.summaries.summaries_articleId_key",
+    "label": "Add unique constraint on \"summaries\" (articleId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "summaries_articleId_key",
+        "table": "summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"summaries_articleId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "summaries_articleId_key",
+          "public",
+          "\"public\".\"summaries\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"summaries_articleId_key\"",
+        "sql": "ALTER TABLE \"public\".\"summaries\" ADD CONSTRAINT \"summaries_articleId_key\" UNIQUE (\"articleId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"summaries_articleId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "summaries_articleId_key",
+          "public",
+          "\"public\".\"summaries\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.accounts.accounts_providerId_accountId_idx_42688a6a",
+    "label": "Create index \"accounts_providerId_accountId_idx_42688a6a\" on \"accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "accounts_providerId_accountId_idx_42688a6a",
+        "table": "accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"accounts_providerId_accountId_idx_42688a6a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"accounts_providerId_accountId_idx_42688a6a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"accounts_providerId_accountId_idx_42688a6a\"",
+        "sql": "CREATE UNIQUE INDEX \"accounts_providerId_accountId_idx_42688a6a\" ON \"public\".\"accounts\" (\"providerId\", \"accountId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"accounts_providerId_accountId_idx_42688a6a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"accounts_providerId_accountId_idx_42688a6a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.accounts.accounts_userId_idx_a489d58a",
+    "label": "Create index \"accounts_userId_idx_a489d58a\" on \"accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "accounts_userId_idx_a489d58a",
+        "table": "accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"accounts_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"accounts_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"accounts_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"accounts_userId_idx_a489d58a\" ON \"public\".\"accounts\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"accounts_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"accounts_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.articles.articles_createdById_idx_8bf640ed",
+    "label": "Create index \"articles_createdById_idx_8bf640ed\" on \"articles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "articles_createdById_idx_8bf640ed",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"articles_createdById_idx_8bf640ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_createdById_idx_8bf640ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"articles_createdById_idx_8bf640ed\"",
+        "sql": "CREATE INDEX \"articles_createdById_idx_8bf640ed\" ON \"public\".\"articles\" (\"createdById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"articles_createdById_idx_8bf640ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_createdById_idx_8bf640ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.articles.articles_deletedById_idx_6409fd1e",
+    "label": "Create index \"articles_deletedById_idx_6409fd1e\" on \"articles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "articles_deletedById_idx_6409fd1e",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"articles_deletedById_idx_6409fd1e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"articles_deletedById_idx_6409fd1e\"",
+        "sql": "CREATE INDEX \"articles_deletedById_idx_6409fd1e\" ON \"public\".\"articles\" (\"deletedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"articles_deletedById_idx_6409fd1e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.articles.articles_kind_createdAt_idx_a3b548ae",
+    "label": "Create index \"articles_kind_createdAt_idx_a3b548ae\" on \"articles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "articles_kind_createdAt_idx_a3b548ae",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"articles_kind_createdAt_idx_a3b548ae\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_kind_createdAt_idx_a3b548ae\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"articles_kind_createdAt_idx_a3b548ae\"",
+        "sql": "CREATE INDEX \"articles_kind_createdAt_idx_a3b548ae\" ON \"public\".\"articles\" (\"kind\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"articles_kind_createdAt_idx_a3b548ae\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_kind_createdAt_idx_a3b548ae\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.articles.articles_publishedAt_idx_36121b91",
+    "label": "Create index \"articles_publishedAt_idx_36121b91\" on \"articles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "articles_publishedAt_idx_36121b91",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"articles_publishedAt_idx_36121b91\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_publishedAt_idx_36121b91\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"articles_publishedAt_idx_36121b91\"",
+        "sql": "CREATE INDEX \"articles_publishedAt_idx_36121b91\" ON \"public\".\"articles\" (\"publishedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"articles_publishedAt_idx_36121b91\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_publishedAt_idx_36121b91\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.articles.articles_updatedById_idx_d0517c24",
+    "label": "Create index \"articles_updatedById_idx_d0517c24\" on \"articles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "articles_updatedById_idx_d0517c24",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"articles_updatedById_idx_d0517c24\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_updatedById_idx_d0517c24\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"articles_updatedById_idx_d0517c24\"",
+        "sql": "CREATE INDEX \"articles_updatedById_idx_d0517c24\" ON \"public\".\"articles\" (\"updatedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"articles_updatedById_idx_d0517c24\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_updatedById_idx_d0517c24\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.feeds.feeds_active_deletedAt_nextFetchAt_idx_99a6fdaa",
+    "label": "Create index \"feeds_active_deletedAt_nextFetchAt_idx_99a6fdaa\" on \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "feeds_active_deletedAt_nextFetchAt_idx_99a6fdaa",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"feeds_active_deletedAt_nextFetchAt_idx_99a6fdaa\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_active_deletedAt_nextFetchAt_idx_99a6fdaa\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"feeds_active_deletedAt_nextFetchAt_idx_99a6fdaa\"",
+        "sql": "CREATE INDEX \"feeds_active_deletedAt_nextFetchAt_idx_99a6fdaa\" ON \"public\".\"feeds\" (\"active\", \"deletedAt\", \"nextFetchAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"feeds_active_deletedAt_nextFetchAt_idx_99a6fdaa\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_active_deletedAt_nextFetchAt_idx_99a6fdaa\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.feeds.feeds_createdById_idx_8bf640ed",
+    "label": "Create index \"feeds_createdById_idx_8bf640ed\" on \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "feeds_createdById_idx_8bf640ed",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"feeds_createdById_idx_8bf640ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_createdById_idx_8bf640ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"feeds_createdById_idx_8bf640ed\"",
+        "sql": "CREATE INDEX \"feeds_createdById_idx_8bf640ed\" ON \"public\".\"feeds\" (\"createdById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"feeds_createdById_idx_8bf640ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_createdById_idx_8bf640ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.feeds.feeds_deletedById_idx_6409fd1e",
+    "label": "Create index \"feeds_deletedById_idx_6409fd1e\" on \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "feeds_deletedById_idx_6409fd1e",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"feeds_deletedById_idx_6409fd1e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"feeds_deletedById_idx_6409fd1e\"",
+        "sql": "CREATE INDEX \"feeds_deletedById_idx_6409fd1e\" ON \"public\".\"feeds\" (\"deletedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"feeds_deletedById_idx_6409fd1e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.feeds.feeds_updatedById_idx_d0517c24",
+    "label": "Create index \"feeds_updatedById_idx_d0517c24\" on \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "feeds_updatedById_idx_d0517c24",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"feeds_updatedById_idx_d0517c24\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_updatedById_idx_d0517c24\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"feeds_updatedById_idx_d0517c24\"",
+        "sql": "CREATE INDEX \"feeds_updatedById_idx_d0517c24\" ON \"public\".\"feeds\" (\"updatedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"feeds_updatedById_idx_d0517c24\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feeds_updatedById_idx_d0517c24\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.links.links_active_deletedAt_status_nextAttemptAt_idx_d9e3a1ab",
+    "label": "Create index \"links_active_deletedAt_status_nextAttemptAt_idx_d9e3a1ab\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "links_active_deletedAt_status_nextAttemptAt_idx_d9e3a1ab",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"links_active_deletedAt_status_nextAttemptAt_idx_d9e3a1ab\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_active_deletedAt_status_nextAttemptAt_idx_d9e3a1ab\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"links_active_deletedAt_status_nextAttemptAt_idx_d9e3a1ab\"",
+        "sql": "CREATE INDEX \"links_active_deletedAt_status_nextAttemptAt_idx_d9e3a1ab\" ON \"public\".\"links\" (\"active\", \"deletedAt\", \"status\", \"nextAttemptAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"links_active_deletedAt_status_nextAttemptAt_idx_d9e3a1ab\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_active_deletedAt_status_nextAttemptAt_idx_d9e3a1ab\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.links.links_createdById_idx_8bf640ed",
+    "label": "Create index \"links_createdById_idx_8bf640ed\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "links_createdById_idx_8bf640ed",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"links_createdById_idx_8bf640ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_createdById_idx_8bf640ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"links_createdById_idx_8bf640ed\"",
+        "sql": "CREATE INDEX \"links_createdById_idx_8bf640ed\" ON \"public\".\"links\" (\"createdById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"links_createdById_idx_8bf640ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_createdById_idx_8bf640ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.links.links_deletedById_idx_6409fd1e",
+    "label": "Create index \"links_deletedById_idx_6409fd1e\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "links_deletedById_idx_6409fd1e",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"links_deletedById_idx_6409fd1e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"links_deletedById_idx_6409fd1e\"",
+        "sql": "CREATE INDEX \"links_deletedById_idx_6409fd1e\" ON \"public\".\"links\" (\"deletedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"links_deletedById_idx_6409fd1e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.links.links_feedId_idx_5ddb2f3b",
+    "label": "Create index \"links_feedId_idx_5ddb2f3b\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "links_feedId_idx_5ddb2f3b",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"links_feedId_idx_5ddb2f3b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_feedId_idx_5ddb2f3b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"links_feedId_idx_5ddb2f3b\"",
+        "sql": "CREATE INDEX \"links_feedId_idx_5ddb2f3b\" ON \"public\".\"links\" (\"feedId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"links_feedId_idx_5ddb2f3b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_feedId_idx_5ddb2f3b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.links.links_updatedById_idx_d0517c24",
+    "label": "Create index \"links_updatedById_idx_d0517c24\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "links_updatedById_idx_d0517c24",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"links_updatedById_idx_d0517c24\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_updatedById_idx_d0517c24\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"links_updatedById_idx_d0517c24\"",
+        "sql": "CREATE INDEX \"links_updatedById_idx_d0517c24\" ON \"public\".\"links\" (\"updatedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"links_updatedById_idx_d0517c24\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_updatedById_idx_d0517c24\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.passkeys.passkeys_credentialID_idx_aa44f918",
+    "label": "Create index \"passkeys_credentialID_idx_aa44f918\" on \"passkeys\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "passkeys_credentialID_idx_aa44f918",
+        "table": "passkeys"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"passkeys_credentialID_idx_aa44f918\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"passkeys_credentialID_idx_aa44f918\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"passkeys_credentialID_idx_aa44f918\"",
+        "sql": "CREATE UNIQUE INDEX \"passkeys_credentialID_idx_aa44f918\" ON \"public\".\"passkeys\" (\"credentialID\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"passkeys_credentialID_idx_aa44f918\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"passkeys_credentialID_idx_aa44f918\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.passkeys.passkeys_userId_idx_a489d58a",
+    "label": "Create index \"passkeys_userId_idx_a489d58a\" on \"passkeys\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "passkeys_userId_idx_a489d58a",
+        "table": "passkeys"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"passkeys_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"passkeys_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"passkeys_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"passkeys_userId_idx_a489d58a\" ON \"public\".\"passkeys\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"passkeys_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"passkeys_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.project_members.project_members_invitedById_idx_61689f37",
+    "label": "Create index \"project_members_invitedById_idx_61689f37\" on \"project_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "project_members_invitedById_idx_61689f37",
+        "table": "project_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"project_members_invitedById_idx_61689f37\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"project_members_invitedById_idx_61689f37\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"project_members_invitedById_idx_61689f37\"",
+        "sql": "CREATE INDEX \"project_members_invitedById_idx_61689f37\" ON \"public\".\"project_members\" (\"invitedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"project_members_invitedById_idx_61689f37\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"project_members_invitedById_idx_61689f37\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.project_members.project_members_projectId_idx_a96e4d92",
+    "label": "Create index \"project_members_projectId_idx_a96e4d92\" on \"project_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "project_members_projectId_idx_a96e4d92",
+        "table": "project_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"project_members_projectId_idx_a96e4d92\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"project_members_projectId_idx_a96e4d92\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"project_members_projectId_idx_a96e4d92\"",
+        "sql": "CREATE INDEX \"project_members_projectId_idx_a96e4d92\" ON \"public\".\"project_members\" (\"projectId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"project_members_projectId_idx_a96e4d92\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"project_members_projectId_idx_a96e4d92\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.project_members.project_members_userId_idx_a489d58a",
+    "label": "Create index \"project_members_userId_idx_a489d58a\" on \"project_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "project_members_userId_idx_a489d58a",
+        "table": "project_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"project_members_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"project_members_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"project_members_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"project_members_userId_idx_a489d58a\" ON \"public\".\"project_members\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"project_members_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"project_members_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.projects.projects_createdById_idx_8bf640ed",
+    "label": "Create index \"projects_createdById_idx_8bf640ed\" on \"projects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "projects_createdById_idx_8bf640ed",
+        "table": "projects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"projects_createdById_idx_8bf640ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"projects_createdById_idx_8bf640ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"projects_createdById_idx_8bf640ed\"",
+        "sql": "CREATE INDEX \"projects_createdById_idx_8bf640ed\" ON \"public\".\"projects\" (\"createdById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"projects_createdById_idx_8bf640ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"projects_createdById_idx_8bf640ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.projects.projects_deletedById_idx_6409fd1e",
+    "label": "Create index \"projects_deletedById_idx_6409fd1e\" on \"projects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "projects_deletedById_idx_6409fd1e",
+        "table": "projects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"projects_deletedById_idx_6409fd1e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"projects_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"projects_deletedById_idx_6409fd1e\"",
+        "sql": "CREATE INDEX \"projects_deletedById_idx_6409fd1e\" ON \"public\".\"projects\" (\"deletedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"projects_deletedById_idx_6409fd1e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"projects_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.projects.projects_updatedById_idx_d0517c24",
+    "label": "Create index \"projects_updatedById_idx_d0517c24\" on \"projects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "projects_updatedById_idx_d0517c24",
+        "table": "projects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"projects_updatedById_idx_d0517c24\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"projects_updatedById_idx_d0517c24\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"projects_updatedById_idx_d0517c24\"",
+        "sql": "CREATE INDEX \"projects_updatedById_idx_d0517c24\" ON \"public\".\"projects\" (\"updatedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"projects_updatedById_idx_d0517c24\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"projects_updatedById_idx_d0517c24\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.sessions.sessions_token_idx_62c1af9d",
+    "label": "Create index \"sessions_token_idx_62c1af9d\" on \"sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "sessions_token_idx_62c1af9d",
+        "table": "sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"sessions_token_idx_62c1af9d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sessions_token_idx_62c1af9d\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"sessions_token_idx_62c1af9d\"",
+        "sql": "CREATE UNIQUE INDEX \"sessions_token_idx_62c1af9d\" ON \"public\".\"sessions\" (\"token\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"sessions_token_idx_62c1af9d\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sessions_token_idx_62c1af9d\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.sessions.sessions_userId_idx_a489d58a",
+    "label": "Create index \"sessions_userId_idx_a489d58a\" on \"sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "sessions_userId_idx_a489d58a",
+        "table": "sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"sessions_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sessions_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"sessions_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"sessions_userId_idx_a489d58a\" ON \"public\".\"sessions\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"sessions_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sessions_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.summaries.summaries_createdById_idx_8bf640ed",
+    "label": "Create index \"summaries_createdById_idx_8bf640ed\" on \"summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "summaries_createdById_idx_8bf640ed",
+        "table": "summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"summaries_createdById_idx_8bf640ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"summaries_createdById_idx_8bf640ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"summaries_createdById_idx_8bf640ed\"",
+        "sql": "CREATE INDEX \"summaries_createdById_idx_8bf640ed\" ON \"public\".\"summaries\" (\"createdById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"summaries_createdById_idx_8bf640ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"summaries_createdById_idx_8bf640ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.summaries.summaries_deletedById_idx_6409fd1e",
+    "label": "Create index \"summaries_deletedById_idx_6409fd1e\" on \"summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "summaries_deletedById_idx_6409fd1e",
+        "table": "summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"summaries_deletedById_idx_6409fd1e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"summaries_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"summaries_deletedById_idx_6409fd1e\"",
+        "sql": "CREATE INDEX \"summaries_deletedById_idx_6409fd1e\" ON \"public\".\"summaries\" (\"deletedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"summaries_deletedById_idx_6409fd1e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"summaries_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.summaries.summaries_updatedById_idx_d0517c24",
+    "label": "Create index \"summaries_updatedById_idx_d0517c24\" on \"summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "summaries_updatedById_idx_d0517c24",
+        "table": "summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"summaries_updatedById_idx_d0517c24\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"summaries_updatedById_idx_d0517c24\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"summaries_updatedById_idx_d0517c24\"",
+        "sql": "CREATE INDEX \"summaries_updatedById_idx_d0517c24\" ON \"public\".\"summaries\" (\"updatedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"summaries_updatedById_idx_d0517c24\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"summaries_updatedById_idx_d0517c24\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.users.users_email_idx_34912d96",
+    "label": "Create index \"users_email_idx_34912d96\" on \"users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "users_email_idx_34912d96",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"users_email_idx_34912d96\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"users_email_idx_34912d96\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"users_email_idx_34912d96\"",
+        "sql": "CREATE UNIQUE INDEX \"users_email_idx_34912d96\" ON \"public\".\"users\" (\"email\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"users_email_idx_34912d96\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"users_email_idx_34912d96\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.verifications.Verification_identifier_idx",
+    "label": "Create index \"Verification_identifier_idx\" on \"verifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Verification_identifier_idx",
+        "table": "verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Verification_identifier_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Verification_identifier_idx\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Verification_identifier_idx\"",
+        "sql": "CREATE INDEX \"Verification_identifier_idx\" ON \"public\".\"verifications\" (\"identifier\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Verification_identifier_idx\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Verification_identifier_idx\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.accounts.accounts_userId_fkey",
+    "label": "Add foreign key \"accounts_userId_fkey\" on \"accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "accounts_userId_fkey",
+        "table": "accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"accounts_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "accounts_userId_fkey",
+          "public",
+          "\"public\".\"accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"accounts_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"accounts\"\nADD CONSTRAINT \"accounts_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"accounts_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "accounts_userId_fkey",
+          "public",
+          "\"public\".\"accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.articles.articles_createdById_fkey",
+    "label": "Add foreign key \"articles_createdById_fkey\" on \"articles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "articles_createdById_fkey",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"articles_createdById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "articles_createdById_fkey",
+          "public",
+          "\"public\".\"articles\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"articles_createdById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"articles\"\nADD CONSTRAINT \"articles_createdById_fkey\"\nFOREIGN KEY (\"createdById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"articles_createdById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "articles_createdById_fkey",
+          "public",
+          "\"public\".\"articles\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.articles.articles_updatedById_fkey",
+    "label": "Add foreign key \"articles_updatedById_fkey\" on \"articles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "articles_updatedById_fkey",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"articles_updatedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "articles_updatedById_fkey",
+          "public",
+          "\"public\".\"articles\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"articles_updatedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"articles\"\nADD CONSTRAINT \"articles_updatedById_fkey\"\nFOREIGN KEY (\"updatedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"articles_updatedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "articles_updatedById_fkey",
+          "public",
+          "\"public\".\"articles\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.articles.articles_deletedById_fkey",
+    "label": "Add foreign key \"articles_deletedById_fkey\" on \"articles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "articles_deletedById_fkey",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"articles_deletedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "articles_deletedById_fkey",
+          "public",
+          "\"public\".\"articles\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"articles_deletedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"articles\"\nADD CONSTRAINT \"articles_deletedById_fkey\"\nFOREIGN KEY (\"deletedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"articles_deletedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "articles_deletedById_fkey",
+          "public",
+          "\"public\".\"articles\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.feeds.feeds_createdById_fkey",
+    "label": "Add foreign key \"feeds_createdById_fkey\" on \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "feeds_createdById_fkey",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"feeds_createdById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_createdById_fkey",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"feeds_createdById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"feeds\"\nADD CONSTRAINT \"feeds_createdById_fkey\"\nFOREIGN KEY (\"createdById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"feeds_createdById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_createdById_fkey",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.feeds.feeds_updatedById_fkey",
+    "label": "Add foreign key \"feeds_updatedById_fkey\" on \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "feeds_updatedById_fkey",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"feeds_updatedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_updatedById_fkey",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"feeds_updatedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"feeds\"\nADD CONSTRAINT \"feeds_updatedById_fkey\"\nFOREIGN KEY (\"updatedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"feeds_updatedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_updatedById_fkey",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.feeds.feeds_deletedById_fkey",
+    "label": "Add foreign key \"feeds_deletedById_fkey\" on \"feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "feeds_deletedById_fkey",
+        "table": "feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"feeds_deletedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_deletedById_fkey",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"feeds_deletedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"feeds\"\nADD CONSTRAINT \"feeds_deletedById_fkey\"\nFOREIGN KEY (\"deletedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"feeds_deletedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feeds_deletedById_fkey",
+          "public",
+          "\"public\".\"feeds\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.links.links_feedId_fkey",
+    "label": "Add foreign key \"links_feedId_fkey\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "links_feedId_fkey",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"links_feedId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_feedId_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"links_feedId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"links\"\nADD CONSTRAINT \"links_feedId_fkey\"\nFOREIGN KEY (\"feedId\")\nREFERENCES \"public\".\"feeds\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"links_feedId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_feedId_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.links.links_articleId_fkey",
+    "label": "Add foreign key \"links_articleId_fkey\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "links_articleId_fkey",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"links_articleId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_articleId_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"links_articleId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"links\"\nADD CONSTRAINT \"links_articleId_fkey\"\nFOREIGN KEY (\"articleId\")\nREFERENCES \"public\".\"articles\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"links_articleId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_articleId_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.links.links_createdById_fkey",
+    "label": "Add foreign key \"links_createdById_fkey\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "links_createdById_fkey",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"links_createdById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_createdById_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"links_createdById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"links\"\nADD CONSTRAINT \"links_createdById_fkey\"\nFOREIGN KEY (\"createdById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"links_createdById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_createdById_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.links.links_updatedById_fkey",
+    "label": "Add foreign key \"links_updatedById_fkey\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "links_updatedById_fkey",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"links_updatedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_updatedById_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"links_updatedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"links\"\nADD CONSTRAINT \"links_updatedById_fkey\"\nFOREIGN KEY (\"updatedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"links_updatedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_updatedById_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.links.links_deletedById_fkey",
+    "label": "Add foreign key \"links_deletedById_fkey\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "links_deletedById_fkey",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"links_deletedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_deletedById_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"links_deletedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"links\"\nADD CONSTRAINT \"links_deletedById_fkey\"\nFOREIGN KEY (\"deletedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"links_deletedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_deletedById_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.passkeys.passkeys_userId_fkey",
+    "label": "Add foreign key \"passkeys_userId_fkey\" on \"passkeys\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "passkeys_userId_fkey",
+        "table": "passkeys"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"passkeys_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "passkeys_userId_fkey",
+          "public",
+          "\"public\".\"passkeys\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"passkeys_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"passkeys\"\nADD CONSTRAINT \"passkeys_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"passkeys_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "passkeys_userId_fkey",
+          "public",
+          "\"public\".\"passkeys\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.project_members.project_members_projectId_fkey",
+    "label": "Add foreign key \"project_members_projectId_fkey\" on \"project_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "project_members_projectId_fkey",
+        "table": "project_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"project_members_projectId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "project_members_projectId_fkey",
+          "public",
+          "\"public\".\"project_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"project_members_projectId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"project_members\"\nADD CONSTRAINT \"project_members_projectId_fkey\"\nFOREIGN KEY (\"projectId\")\nREFERENCES \"public\".\"projects\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"project_members_projectId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "project_members_projectId_fkey",
+          "public",
+          "\"public\".\"project_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.project_members.project_members_userId_fkey",
+    "label": "Add foreign key \"project_members_userId_fkey\" on \"project_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "project_members_userId_fkey",
+        "table": "project_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"project_members_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "project_members_userId_fkey",
+          "public",
+          "\"public\".\"project_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"project_members_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"project_members\"\nADD CONSTRAINT \"project_members_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"project_members_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "project_members_userId_fkey",
+          "public",
+          "\"public\".\"project_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.project_members.project_members_invitedById_fkey",
+    "label": "Add foreign key \"project_members_invitedById_fkey\" on \"project_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "project_members_invitedById_fkey",
+        "table": "project_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"project_members_invitedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "project_members_invitedById_fkey",
+          "public",
+          "\"public\".\"project_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"project_members_invitedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"project_members\"\nADD CONSTRAINT \"project_members_invitedById_fkey\"\nFOREIGN KEY (\"invitedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"project_members_invitedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "project_members_invitedById_fkey",
+          "public",
+          "\"public\".\"project_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.projects.projects_createdById_fkey",
+    "label": "Add foreign key \"projects_createdById_fkey\" on \"projects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "projects_createdById_fkey",
+        "table": "projects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"projects_createdById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "projects_createdById_fkey",
+          "public",
+          "\"public\".\"projects\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"projects_createdById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"projects\"\nADD CONSTRAINT \"projects_createdById_fkey\"\nFOREIGN KEY (\"createdById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"projects_createdById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "projects_createdById_fkey",
+          "public",
+          "\"public\".\"projects\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.projects.projects_updatedById_fkey",
+    "label": "Add foreign key \"projects_updatedById_fkey\" on \"projects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "projects_updatedById_fkey",
+        "table": "projects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"projects_updatedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "projects_updatedById_fkey",
+          "public",
+          "\"public\".\"projects\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"projects_updatedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"projects\"\nADD CONSTRAINT \"projects_updatedById_fkey\"\nFOREIGN KEY (\"updatedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"projects_updatedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "projects_updatedById_fkey",
+          "public",
+          "\"public\".\"projects\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.projects.projects_deletedById_fkey",
+    "label": "Add foreign key \"projects_deletedById_fkey\" on \"projects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "projects_deletedById_fkey",
+        "table": "projects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"projects_deletedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "projects_deletedById_fkey",
+          "public",
+          "\"public\".\"projects\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"projects_deletedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"projects\"\nADD CONSTRAINT \"projects_deletedById_fkey\"\nFOREIGN KEY (\"deletedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"projects_deletedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "projects_deletedById_fkey",
+          "public",
+          "\"public\".\"projects\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.sessions.sessions_userId_fkey",
+    "label": "Add foreign key \"sessions_userId_fkey\" on \"sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "sessions_userId_fkey",
+        "table": "sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"sessions_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sessions_userId_fkey",
+          "public",
+          "\"public\".\"sessions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"sessions_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"sessions\"\nADD CONSTRAINT \"sessions_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"sessions_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sessions_userId_fkey",
+          "public",
+          "\"public\".\"sessions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.summaries.summaries_articleId_fkey",
+    "label": "Add foreign key \"summaries_articleId_fkey\" on \"summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "summaries_articleId_fkey",
+        "table": "summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"summaries_articleId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "summaries_articleId_fkey",
+          "public",
+          "\"public\".\"summaries\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"summaries_articleId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"summaries\"\nADD CONSTRAINT \"summaries_articleId_fkey\"\nFOREIGN KEY (\"articleId\")\nREFERENCES \"public\".\"articles\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"summaries_articleId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "summaries_articleId_fkey",
+          "public",
+          "\"public\".\"summaries\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.summaries.summaries_createdById_fkey",
+    "label": "Add foreign key \"summaries_createdById_fkey\" on \"summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "summaries_createdById_fkey",
+        "table": "summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"summaries_createdById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "summaries_createdById_fkey",
+          "public",
+          "\"public\".\"summaries\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"summaries_createdById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"summaries\"\nADD CONSTRAINT \"summaries_createdById_fkey\"\nFOREIGN KEY (\"createdById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"summaries_createdById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "summaries_createdById_fkey",
+          "public",
+          "\"public\".\"summaries\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.summaries.summaries_updatedById_fkey",
+    "label": "Add foreign key \"summaries_updatedById_fkey\" on \"summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "summaries_updatedById_fkey",
+        "table": "summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"summaries_updatedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "summaries_updatedById_fkey",
+          "public",
+          "\"public\".\"summaries\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"summaries_updatedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"summaries\"\nADD CONSTRAINT \"summaries_updatedById_fkey\"\nFOREIGN KEY (\"updatedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"summaries_updatedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "summaries_updatedById_fkey",
+          "public",
+          "\"public\".\"summaries\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.summaries.summaries_deletedById_fkey",
+    "label": "Add foreign key \"summaries_deletedById_fkey\" on \"summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "summaries_deletedById_fkey",
+        "table": "summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"summaries_deletedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "summaries_deletedById_fkey",
+          "public",
+          "\"public\".\"summaries\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"summaries_deletedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"summaries\"\nADD CONSTRAINT \"summaries_deletedById_fkey\"\nFOREIGN KEY (\"deletedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"summaries_deletedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "summaries_deletedById_fkey",
+          "public",
+          "\"public\".\"summaries\""
+        ]
+      }
+    ]
+  }
+]

@@ -67,6 +67,11 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
         {register && (
           <fieldset className="grid min-w-0 gap-2">
             <FormLabel required>Full name</FormLabel>
+            <FieldHelp
+              description="Use your first and last name as they appear on your account."
+              error={nameError ? 'Enter your first and last name.' : undefined}
+              id="full-name-help"
+            />
             <div
               className={`grid grid-cols-2 overflow-hidden rounded-control border bg-background-elevated transition-[border-color,box-shadow] focus-within:ring-3 ${nameError ? 'border-danger focus-within:ring-danger/15' : 'border-border focus-within:border-link focus-within:ring-link/15'}`}
             >
@@ -99,11 +104,6 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
                 })}
               />
             </div>
-            <FieldHelp
-              description="Use your first and last name as they appear on your account."
-              error={nameError ? 'Enter your first and last name.' : undefined}
-              id="full-name-help"
-            />
           </fieldset>
         )}
         <TextField

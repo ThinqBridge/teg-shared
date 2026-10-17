@@ -1,30 +1,36 @@
 // use prisma-8
 model Feed {
-  id          String    @id @default(uuid())
-  name        String
-  rss         String
+  id               String    @id @default(uuid())
+  name             String
+  rss              String    @unique
 
-  attempts    Int       @default(0)
-  lastAttempt DateTime?
+  attempts         Int       @default(0)
+  lastAttempt      DateTime?
+  lastSuccessAt    DateTime?
+  nextFetchAt      DateTime  @default(now())
+  etag             String?
+  httpLastModified String?
+  lastError        String?
 
-  active      Boolean   @default(true)
+  active           Boolean   @default(true)
 
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now())
 
-  createdBy   User      @relation(fields: [createdById], references: [id])
-  createdById String
+  createdBy        User      @relation(fields: [createdById], references: [id])
+  createdById      String
 
-  updatedBy   User?     @relation(fields: [updatedById], references: [id])
-  updatedById String?
+  updatedBy        User?     @relation(fields: [updatedById], references: [id])
+  updatedById      String?
 
-  deletedAt   DateTime?
-  deletedBy   User?     @relation(fields: [deletedById], references: [id])
-  deletedById String?
+  deletedAt        DateTime?
+  deletedBy        User?     @relation(fields: [deletedById], references: [id])
+  deletedById      String?
 
   @@index([createdById])
   @@index([updatedById])
   @@index([deletedById])
+  @@index([active, deletedAt, nextFetchAt])
 
   @@map("feeds")
 }

@@ -1,36 +1,44 @@
 // use prisma-8
-
 model Link {
-  id          String    @id @default(uuid())
+  id            String    @id @default(uuid())
 
-  feedId      String?
-  feed        Feed?     @relation(fields: [feedId], references: [id])
+  feedId        String?
+  feed          Feed?     @relation(fields: [feedId], references: [id])
 
-  url         String
+  url           String    @unique
+  sourceGuid    String?
+  lastSeenAt    DateTime  @default(now())
+  nextAttemptAt DateTime?
+  lastError     String?
 
-  status      Status    @default(PENDING)
+  articleId     String?   @unique
+  article       Article?  @relation(fields: [articleId], references: [id])
 
-  attempts    Int       @default(0)
-  lastAttempt DateTime?
+  status        Status    @default(PENDING)
 
-  active      Boolean   @default(true)
+  attempts      Int       @default(0)
+  lastAttempt   DateTime?
 
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @default(now())
+  active        Boolean   @default(true)
 
-  createdBy   User      @relation(fields: [createdById], references: [id])
-  createdById String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now())
 
-  updatedBy   User?     @relation(fields: [updatedById], references: [id])
-  updatedById String?
+  createdBy     User      @relation(fields: [createdById], references: [id])
+  createdById   String
 
-  deletedAt   DateTime?
-  deletedBy   User?     @relation(fields: [deletedById], references: [id])
-  deletedById String?
+  updatedBy     User?     @relation(fields: [updatedById], references: [id])
+  updatedById   String?
+
+  deletedAt     DateTime?
+  deletedBy     User?     @relation(fields: [deletedById], references: [id])
+  deletedById   String?
 
   @@index([createdById])
   @@index([updatedById])
   @@index([deletedById])
+  @@index([active, deletedAt, status, nextAttemptAt])
+  @@unique([feedId, sourceGuid])
 
   @@map("links")
 }

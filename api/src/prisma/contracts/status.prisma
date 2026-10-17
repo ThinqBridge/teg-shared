@@ -1,6 +1,6 @@
 // use prisma-8
 enum Status {
-    PENDING
-    DONE
-    FAILED
+  PENDING
+  DONE
+  FAILED
 }

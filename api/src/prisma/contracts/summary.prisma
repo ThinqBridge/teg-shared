@@ -1,0 +1,32 @@
+// use prisma-8
+model Summary {
+  id                String                         @id @default(uuid())
+  articleId         String                         @unique
+  article           Article                        @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  sourceContentHash String
+  version           Int                            @default(1)
+  summary           String
+  language          String?
+  modelName         String
+  promptVersion     String
+  tokenCount        Int?
+  generatedAt       DateTime                       @default(now())
+  embedding         pgvector.Vector(length: 1536)?
+  embeddingModel    String?
+  embeddedAt        DateTime?
+
+  createdAt         DateTime                       @default(now())
+  updatedAt         DateTime                       @default(now())
+  createdBy         User?                          @relation(fields: [createdById], references: [id])
+  createdById       String?
+  updatedBy         User?                          @relation(fields: [updatedById], references: [id])
+  updatedById       String?
+  deletedAt         DateTime?
+  deletedBy         User?                          @relation(fields: [deletedById], references: [id])
+  deletedById       String?
+
+  @@index([createdById])
+  @@index([updatedById])
+  @@index([deletedById])
+  @@map("summaries")
+}

@@ -83,10 +83,16 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
       'CREATE TABLE project_members (id text PRIMARY KEY, "projectId" text NOT NULL REFERENCES projects(id), "userId" text NOT NULL REFERENCES users(id), role text NOT NULL DEFAULT \'USER\', "invitedById" text REFERENCES users(id), "joinedAt" timestamptz NOT NULL DEFAULT now(), "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now(), UNIQUE ("projectId", "userId"))'
     )
     await database.query(
-      'CREATE TABLE feeds (id text PRIMARY KEY, name text NOT NULL, rss text NOT NULL, attempts int4 NOT NULL DEFAULT 0, "lastAttempt" timestamptz, active boolean NOT NULL DEFAULT true, "createdById" text NOT NULL REFERENCES users(id), "updatedById" text REFERENCES users(id), "deletedById" text REFERENCES users(id), "deletedAt" timestamptz, "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now())'
+      'CREATE TABLE feeds (id text PRIMARY KEY, name text NOT NULL, rss text NOT NULL UNIQUE, attempts int4 NOT NULL DEFAULT 0, "lastAttempt" timestamptz, "lastSuccessAt" timestamptz, "nextFetchAt" timestamptz NOT NULL DEFAULT now(), etag text, "httpLastModified" text, "lastError" text, active boolean NOT NULL DEFAULT true, "createdById" text NOT NULL REFERENCES users(id), "updatedById" text REFERENCES users(id), "deletedById" text REFERENCES users(id), "deletedAt" timestamptz, "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now())'
     )
     await database.query(
-      `CREATE TABLE links (id text PRIMARY KEY, "feedId" text REFERENCES feeds(id), url text NOT NULL, status text NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'DONE', 'FAILED')), attempts int4 NOT NULL DEFAULT 0, "lastAttempt" timestamptz, active boolean NOT NULL DEFAULT true, "createdById" text NOT NULL REFERENCES users(id), "updatedById" text REFERENCES users(id), "deletedById" text REFERENCES users(id), "deletedAt" timestamptz, "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now())`
+      'CREATE TABLE articles (id text PRIMARY KEY, kind text NOT NULL DEFAULT \'LINK\' CHECK (kind IN (\'LINK\', \'IDEA\')), title text NOT NULL, "ideaText" text, description text, author text, "siteName" text, "imageUrl" text, language text, "publishedAt" timestamptz, "contentHash" text, "extractedAt" timestamptz, "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now())'
+    )
+    await database.query(
+      'CREATE TABLE article_summaries (id text PRIMARY KEY, "articleId" text NOT NULL UNIQUE REFERENCES articles(id) ON DELETE CASCADE, "sourceContentHash" text NOT NULL, version int4 NOT NULL DEFAULT 1, summary text NOT NULL, language text, "modelName" text NOT NULL, "promptVersion" text NOT NULL, "tokenCount" int4, "generatedAt" timestamptz NOT NULL DEFAULT now(), "vectorId" text, "embeddingModel" text, "embeddedAt" timestamptz)'
+    )
+    await database.query(
+      `CREATE TABLE links (id text PRIMARY KEY, "feedId" text REFERENCES feeds(id), url text NOT NULL UNIQUE, "sourceGuid" text, "lastSeenAt" timestamptz NOT NULL DEFAULT now(), "nextAttemptAt" timestamptz, "lastError" text, "articleId" text UNIQUE REFERENCES articles(id), status text NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'DONE', 'FAILED')), attempts int4 NOT NULL DEFAULT 0, "lastAttempt" timestamptz, active boolean NOT NULL DEFAULT true, "createdById" text NOT NULL REFERENCES users(id), "updatedById" text REFERENCES users(id), "deletedById" text REFERENCES users(id), "deletedAt" timestamptz, "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now(), UNIQUE ("feedId", "sourceGuid"))`
     )
   })
 
@@ -454,7 +460,7 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     const linkClient = linkRouter.createCaller(context)
     await assert.rejects(linkClient.list(), { code: 'FORBIDDEN' })
     await database.query('UPDATE users SET role = $1 WHERE id = $2', ['SUPERUSER', session.user.id])
-    const feed = await feedClient.create({ name: 'Link test feed', rss: 'https://example.invalid/feed' })
+    const feed = await feedClient.create({ name: 'Link test feed', rss: 'https://example.invalid/link-feed' })
     await assert.rejects(linkClient.create({ url: 'javascript:alert(1)' }), { code: 'BAD_REQUEST' })
     await assert.rejects(linkClient.create({ feedId: randomUUID(), url: 'https://example.invalid/link' }), {
       code: 'BAD_REQUEST'

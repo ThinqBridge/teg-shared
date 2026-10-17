@@ -46,6 +46,12 @@ dismissal. The dashboard logo lives above the navigation rather than in its head
 renaming, and removal. Email is shown read-only. `/dashboard/security` redirects
 to Settings for existing links.
 
+## Articles and Ideas
+
+Administrators can browse articles at `/dashboard/admin/articles` and view article
+details and generated summaries. **New idea** opens a form for a title and idea
+text, saved as an `IDEA` article. Creating an idea does not generate a summary.
+
 ## Shared Components
 
 Import reusable controls from [src/components/ui/index.tsx](src/components/ui/index.tsx):
