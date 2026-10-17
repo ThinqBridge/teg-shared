@@ -85,6 +85,9 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     await database.query(
       'CREATE TABLE feeds (id text PRIMARY KEY, name text NOT NULL, rss text NOT NULL, attempts int4 NOT NULL DEFAULT 0, "lastAttempt" timestamptz, active boolean NOT NULL DEFAULT true, "createdById" text NOT NULL REFERENCES users(id), "updatedById" text REFERENCES users(id), "deletedById" text REFERENCES users(id), "deletedAt" timestamptz, "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now())'
     )
+    await database.query(
+      `CREATE TABLE links (id text PRIMARY KEY, "feedId" text REFERENCES feeds(id), url text NOT NULL, status text NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'DONE', 'FAILED')), attempts int4 NOT NULL DEFAULT 0, "lastAttempt" timestamptz, active boolean NOT NULL DEFAULT true, "createdById" text NOT NULL REFERENCES users(id), "updatedById" text REFERENCES users(id), "deletedById" text REFERENCES users(id), "deletedAt" timestamptz, "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now())`
+    )
   })
 
   after(async () => {
@@ -428,6 +431,58 @@ describe('passwordless authentication', { skip: !databaseURL }, () => {
     assert.equal((await client.list()).length, 0)
     await assert.rejects(client.details({ id: created.id }), { code: 'NOT_FOUND' })
     assert.ok((await database.query('SELECT "deletedAt" FROM feeds WHERE id = $1', [created.id])).rows[0].deletedAt)
+    await database.query('DELETE FROM feeds WHERE "createdById" = $1', [session.user.id])
+    await database.query('UPDATE users SET role = $1 WHERE id = $2', ['USER', session.user.id])
+  })
+
+  it('restricts link management to administrators and supports feed assignment', async () => {
+    const response = await request('/sign-in/email-otp', {
+      email: 'link-admin@example.invalid',
+      firstName: 'Link',
+      lastName: 'Admin',
+      name: 'Link Admin',
+      otp: await sendCode('link-admin@example.invalid')
+    })
+    assert.equal(response.status, 200)
+    const session = await auth.api.getSession({ headers: new Headers({ cookie: cookieFrom(response) }) })
+    assert.ok(session)
+    const { feedRouter } = await import('../feed/feed.route')
+    const { linkRouter } = await import('../link/link.route')
+    type Context = Awaited<ReturnType<typeof createContext>>
+    const context = { database, req: {}, res: {}, session } as Context
+    const feedClient = feedRouter.createCaller(context)
+    const linkClient = linkRouter.createCaller(context)
+    await assert.rejects(linkClient.list(), { code: 'FORBIDDEN' })
+    await database.query('UPDATE users SET role = $1 WHERE id = $2', ['SUPERUSER', session.user.id])
+    const feed = await feedClient.create({ name: 'Link test feed', rss: 'https://example.invalid/feed' })
+    await assert.rejects(linkClient.create({ url: 'javascript:alert(1)' }), { code: 'BAD_REQUEST' })
+    await assert.rejects(linkClient.create({ feedId: randomUUID(), url: 'https://example.invalid/link' }), {
+      code: 'BAD_REQUEST'
+    })
+    const created = await linkClient.create({ feedId: feed.id, url: 'https://example.invalid/link' })
+    const [listed] = await linkClient.list()
+    assert.equal(listed?.id, created.id)
+    assert.equal(listed?.status, 'PENDING')
+    assert.equal(listed?.feed?.id, feed.id)
+    await linkClient.update({
+      active: false,
+      feedId: null,
+      id: created.id,
+      status: 'FAILED',
+      url: 'https://example.invalid/updated'
+    })
+    const details = await linkClient.details({ id: created.id })
+    assert.equal(details.status, 'FAILED')
+    assert.equal(details.active, false)
+    assert.equal(details.feed, null)
+    assert.equal(details.createdBy?.id, session.user.id)
+    assert.equal(details.updatedById, session.user.id)
+    await linkClient.delete({ id: created.id })
+    assert.equal((await linkClient.list()).length, 0)
+    await assert.rejects(linkClient.details({ id: created.id }), { code: 'NOT_FOUND' })
+    assert.ok((await database.query('SELECT "deletedAt" FROM links WHERE id = $1', [created.id])).rows[0].deletedAt)
+    await database.query('DELETE FROM links WHERE "createdById" = $1', [session.user.id])
+    await feedClient.delete({ id: feed.id })
     await database.query('DELETE FROM feeds WHERE "createdById" = $1', [session.user.id])
     await database.query('UPDATE users SET role = $1 WHERE id = $2', ['USER', session.user.id])
   })

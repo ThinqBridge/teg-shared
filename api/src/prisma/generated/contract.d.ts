@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'193c9004a8e6471f8c756800bf7f8c4f05c8db7efbeb57c96e1cf7119e076e97'>;
+  StorageHashBase<'c353b589aee6b7480f3e837c5356eaacd7abdaaed7763b5a1aaa4c9ac4edafdf'>;
 export type ExecutionHash =
-  ExecutionHashBase<'277a76ba95c44ba9c90cd4bfd56143f6e41f171a4573b74d280ac20b8931d1aa'>;
+  ExecutionHashBase<'f79d6ac42298c451f374ab3b43495a07914b739e9906479589c3c04409a7dcdc'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -263,6 +263,21 @@ export type FieldOutputTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly updatedById: CodecTypes['pg/text@1']['output'] | null;
     };
+    readonly Link: {
+      readonly active: CodecTypes['pg/bool@1']['output'];
+      readonly attempts: CodecTypes['pg/int4@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly createdById: CodecTypes['pg/text@1']['output'];
+      readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly deletedById: CodecTypes['pg/text@1']['output'] | null;
+      readonly feedId: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly lastAttempt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly status: 'PENDING' | 'DONE' | 'FAILED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly updatedById: CodecTypes['pg/text@1']['output'] | null;
+      readonly url: CodecTypes['pg/text@1']['output'];
+    };
     readonly Passkey: {
       readonly aaguid: CodecTypes['pg/text@1']['output'] | null;
       readonly backedUp: CodecTypes['pg/bool@1']['output'];
@@ -360,6 +375,21 @@ export type FieldInputTypes = {
       readonly rss: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly updatedById: CodecTypes['pg/text@1']['input'] | null;
+    };
+    readonly Link: {
+      readonly active: CodecTypes['pg/bool@1']['input'];
+      readonly attempts: CodecTypes['pg/int4@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly createdById: CodecTypes['pg/text@1']['input'];
+      readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly deletedById: CodecTypes['pg/text@1']['input'] | null;
+      readonly feedId: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly lastAttempt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly status: 'PENDING' | 'DONE' | 'FAILED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly updatedById: CodecTypes['pg/text@1']['input'] | null;
+      readonly url: CodecTypes['pg/text@1']['input'];
     };
     readonly Passkey: {
       readonly aaguid: CodecTypes['pg/text@1']['input'] | null;
@@ -459,6 +489,21 @@ export type StorageColumnTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly updatedById: CodecTypes['pg/text@1']['output'] | null;
     };
+    readonly links: {
+      readonly active: CodecTypes['pg/bool@1']['output'];
+      readonly attempts: CodecTypes['pg/int4@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly createdById: CodecTypes['pg/text@1']['output'];
+      readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly deletedById: CodecTypes['pg/text@1']['output'] | null;
+      readonly feedId: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly lastAttempt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly status: 'PENDING' | 'DONE' | 'FAILED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly updatedById: CodecTypes['pg/text@1']['output'] | null;
+      readonly url: CodecTypes['pg/text@1']['output'];
+    };
     readonly passkeys: {
       readonly aaguid: CodecTypes['pg/text@1']['output'] | null;
       readonly backedUp: CodecTypes['pg/bool@1']['output'];
@@ -556,6 +601,21 @@ export type StorageColumnInputTypes = {
       readonly rss: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly updatedById: CodecTypes['pg/text@1']['input'] | null;
+    };
+    readonly links: {
+      readonly active: CodecTypes['pg/bool@1']['input'];
+      readonly attempts: CodecTypes['pg/int4@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly createdById: CodecTypes['pg/text@1']['input'];
+      readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly deletedById: CodecTypes['pg/text@1']['input'] | null;
+      readonly feedId: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly lastAttempt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly status: 'PENDING' | 'DONE' | 'FAILED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly updatedById: CodecTypes['pg/text@1']['input'] | null;
+      readonly url: CodecTypes['pg/text@1']['input'];
     };
     readonly passkeys: {
       readonly aaguid: CodecTypes['pg/text@1']['input'] | null;
@@ -661,6 +721,26 @@ export namespace Models {
     updatedBy: public_User | null;
     readonly [RelationKeys]?: 'createdBy' | 'deletedBy' | 'updatedBy';
   };
+  export type public_Link = {
+    active: CodecTypes['pg/bool@1']['output'];
+    attempts: CodecTypes['pg/int4@1']['output'];
+    createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    createdById: CodecTypes['pg/text@1']['output'];
+    deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+    deletedById: CodecTypes['pg/text@1']['output'] | null;
+    feedId: CodecTypes['pg/text@1']['output'] | null;
+    id: CodecTypes['pg/text@1']['output'];
+    lastAttempt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+    status: 'PENDING' | 'DONE' | 'FAILED';
+    updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    updatedById: CodecTypes['pg/text@1']['output'] | null;
+    url: CodecTypes['pg/text@1']['output'];
+    createdBy: public_User;
+    deletedBy: public_User | null;
+    feed: public_Feed | null;
+    updatedBy: public_User | null;
+    readonly [RelationKeys]?: 'createdBy' | 'deletedBy' | 'feed' | 'updatedBy';
+  };
   export type public_Passkey = {
     aaguid: CodecTypes['pg/text@1']['output'] | null;
     backedUp: CodecTypes['pg/bool@1']['output'];
@@ -749,6 +829,7 @@ export declare const models: {
   public: {
     Account: Models.public_Account;
     Feed: Models.public_Feed;
+    Link: Models.public_Link;
     Passkey: Models.public_Passkey;
     Project: Models.public_Project;
     ProjectMember: Models.public_ProjectMember;
@@ -1026,6 +1107,180 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'feeds';
+                    readonly columns: readonly ['deletedById'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly links: {
+              columns: {
+                readonly active: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly attempts: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly createdById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly deletedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly deletedById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly feedId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly lastAttempt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'PENDING'>;
+                  };
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly updatedById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly url: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'links_createdById_idx_8bf640ed';
+                  readonly prefix: 'links_createdById_idx';
+                  readonly columns: readonly ['createdById'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'links_deletedById_idx_6409fd1e';
+                  readonly prefix: 'links_deletedById_idx';
+                  readonly columns: readonly ['deletedById'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'links_feedId_idx_5ddb2f3b';
+                  readonly prefix: 'links_feedId_idx';
+                  readonly columns: readonly ['feedId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'links_updatedById_idx_d0517c24';
+                  readonly prefix: 'links_updatedById_idx';
+                  readonly columns: readonly ['updatedById'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'links';
+                    readonly columns: readonly ['feedId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'feeds';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'links';
+                    readonly columns: readonly ['createdById'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'links';
+                    readonly columns: readonly ['updatedById'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'links';
                     readonly columns: readonly ['deletedById'];
                   };
                   readonly target: {
@@ -1611,6 +1866,12 @@ type ContractBase = Omit<
               foreignKeys: readonly [];
             };
           };
+          readonly valueSet: {
+            readonly Status: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['PENDING', 'DONE', 'FAILED'];
+            };
+          };
         };
       };
     };
@@ -1623,6 +1884,7 @@ type ContractBase = Omit<
   readonly roots: {
     readonly accounts: { readonly namespace: 'public' & NamespaceId; readonly model: 'Account' };
     readonly feeds: { readonly namespace: 'public' & NamespaceId; readonly model: 'Feed' };
+    readonly links: { readonly namespace: 'public' & NamespaceId; readonly model: 'Link' };
     readonly passkeys: { readonly namespace: 'public' & NamespaceId; readonly model: 'Passkey' };
     readonly project_members: {
       readonly namespace: 'public' & NamespaceId;
@@ -1846,6 +2108,131 @@ type ContractBase = Omit<
                 readonly rss: { readonly column: 'rss' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly updatedById: { readonly column: 'updatedById' };
+              };
+            };
+          };
+          readonly Link: {
+            readonly fields: {
+              readonly active: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly attempts: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly createdById: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly deletedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly deletedById: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly feedId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lastAttempt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly updatedById: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly url: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly createdBy: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['createdById'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly deletedBy: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['deletedById'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly feed: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Feed' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['feedId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly updatedBy: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['updatedById'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'links';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly active: { readonly column: 'active' };
+                readonly attempts: { readonly column: 'attempts' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly createdById: { readonly column: 'createdById' };
+                readonly deletedAt: { readonly column: 'deletedAt' };
+                readonly deletedById: { readonly column: 'deletedById' };
+                readonly feedId: { readonly column: 'feedId' };
+                readonly id: { readonly column: 'id' };
+                readonly lastAttempt: { readonly column: 'lastAttempt' };
+                readonly status: { readonly column: 'status' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly updatedById: { readonly column: 'updatedById' };
+                readonly url: { readonly column: 'url' };
               };
             };
           };
@@ -2339,6 +2726,16 @@ type ContractBase = Omit<
             };
           };
         };
+        readonly enum: {
+          readonly Status: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PENDING'; readonly value: 'PENDING' },
+              { readonly name: 'DONE'; readonly value: 'DONE' },
+              { readonly name: 'FAILED'; readonly value: 'FAILED' },
+            ];
+          };
+        };
       };
     };
   };
@@ -2386,6 +2783,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'feeds';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'links';
             readonly field: 'id';
             readonly namespace: 'public';
           };

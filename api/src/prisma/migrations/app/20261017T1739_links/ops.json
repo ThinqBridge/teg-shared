@@ -1,0 +1,365 @@
+[
+  {
+    "id": "table.links",
+    "label": "Create table \"links\"",
+    "summary": "Creates table \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"links\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"links\"",
+        "sql": "CREATE TABLE \"public\".\"links\" (\n  \"active\" bool DEFAULT true NOT NULL,\n  \"attempts\" int4 DEFAULT 0 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdById\" text NOT NULL,\n  \"deletedAt\" timestamptz,\n  \"deletedById\" text,\n  \"feedId\" text,\n  \"id\" text NOT NULL,\n  \"lastAttempt\" timestamptz,\n  \"status\" text DEFAULT 'PENDING' NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updatedById\" text,\n  \"url\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"links_status_check_b51d2871\" CHECK (\"status\" IN ('PENDING', 'DONE', 'FAILED'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"links\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.links.links_createdById_idx_8bf640ed",
+    "label": "Create index \"links_createdById_idx_8bf640ed\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "links_createdById_idx_8bf640ed",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"links_createdById_idx_8bf640ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_createdById_idx_8bf640ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"links_createdById_idx_8bf640ed\"",
+        "sql": "CREATE INDEX \"links_createdById_idx_8bf640ed\" ON \"public\".\"links\" (\"createdById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"links_createdById_idx_8bf640ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_createdById_idx_8bf640ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.links.links_deletedById_idx_6409fd1e",
+    "label": "Create index \"links_deletedById_idx_6409fd1e\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "links_deletedById_idx_6409fd1e",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"links_deletedById_idx_6409fd1e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"links_deletedById_idx_6409fd1e\"",
+        "sql": "CREATE INDEX \"links_deletedById_idx_6409fd1e\" ON \"public\".\"links\" (\"deletedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"links_deletedById_idx_6409fd1e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_deletedById_idx_6409fd1e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.links.links_feedId_idx_5ddb2f3b",
+    "label": "Create index \"links_feedId_idx_5ddb2f3b\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "links_feedId_idx_5ddb2f3b",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"links_feedId_idx_5ddb2f3b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_feedId_idx_5ddb2f3b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"links_feedId_idx_5ddb2f3b\"",
+        "sql": "CREATE INDEX \"links_feedId_idx_5ddb2f3b\" ON \"public\".\"links\" (\"feedId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"links_feedId_idx_5ddb2f3b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_feedId_idx_5ddb2f3b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.links.links_updatedById_idx_d0517c24",
+    "label": "Create index \"links_updatedById_idx_d0517c24\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "links_updatedById_idx_d0517c24",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"links_updatedById_idx_d0517c24\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_updatedById_idx_d0517c24\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"links_updatedById_idx_d0517c24\"",
+        "sql": "CREATE INDEX \"links_updatedById_idx_d0517c24\" ON \"public\".\"links\" (\"updatedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"links_updatedById_idx_d0517c24\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"links_updatedById_idx_d0517c24\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.links.links_feedId_fkey",
+    "label": "Add foreign key \"links_feedId_fkey\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "links_feedId_fkey",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"links_feedId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_feedId_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"links_feedId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"links\"\nADD CONSTRAINT \"links_feedId_fkey\"\nFOREIGN KEY (\"feedId\")\nREFERENCES \"public\".\"feeds\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"links_feedId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_feedId_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.links.links_createdById_fkey",
+    "label": "Add foreign key \"links_createdById_fkey\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "links_createdById_fkey",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"links_createdById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_createdById_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"links_createdById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"links\"\nADD CONSTRAINT \"links_createdById_fkey\"\nFOREIGN KEY (\"createdById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"links_createdById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_createdById_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.links.links_updatedById_fkey",
+    "label": "Add foreign key \"links_updatedById_fkey\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "links_updatedById_fkey",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"links_updatedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_updatedById_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"links_updatedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"links\"\nADD CONSTRAINT \"links_updatedById_fkey\"\nFOREIGN KEY (\"updatedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"links_updatedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_updatedById_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.links.links_deletedById_fkey",
+    "label": "Add foreign key \"links_deletedById_fkey\" on \"links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "links_deletedById_fkey",
+        "table": "links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"links_deletedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_deletedById_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"links_deletedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"links\"\nADD CONSTRAINT \"links_deletedById_fkey\"\nFOREIGN KEY (\"deletedById\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"links_deletedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "links_deletedById_fkey",
+          "public",
+          "\"public\".\"links\""
+        ]
+      }
+    ]
+  }
+]
