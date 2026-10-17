@@ -1,0 +1,3 @@
+setup:
+  - project: service-thinqbridge
+    config: dev

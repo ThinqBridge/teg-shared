@@ -4,7 +4,8 @@
   "scripts": {
     "dev:app": "cd app && npm run dev",
     "dev:api": "cd api && npm run dev",
-    "dev": "concurrently \"npm run dev:app\" \"npm run dev:api\""
+    "dev:service": "npx kill-port 6000 && cd service && doppler run -- uv run service",
+    "dev": "concurrently \"npm run dev:app\" \"npm run dev:api\" \"npm run dev:service\""
   },
   "keywords": [],
   "author": "",
