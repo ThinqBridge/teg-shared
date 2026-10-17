@@ -26,6 +26,8 @@ export const updateLinkSchema = linkIdSchema.extend({
 
 const linkSchema = z.object({
   active: z.boolean(),
+  article: z.object({ id: z.string(), title: z.string() }).nullable(),
+  articleId: z.string().nullable(),
   attempts: z.number().int().nonnegative(),
   createdAt: timestampSchema,
   feed: z.object({ id: z.string(), name: z.string() }).nullable(),

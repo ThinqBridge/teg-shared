@@ -1,11 +1,21 @@
 import type { ColDef, ICellRendererParams } from 'ag-grid-community'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Info, Link2, Pencil, Plus, RotateCw, Save, Trash2, X } from 'lucide-react'
+import { ExternalLink, Eye, Info, Link2, Pencil, Plus, RotateCw, Save, Trash2, X } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
-import { Button, Feedback, IconButton, Select, Switch, Tabs, TextField } from '../../../components/ui'
+import {
+  Button,
+  Feedback,
+  FieldHelp,
+  FormLabel,
+  IconButton,
+  Select,
+  Switch,
+  Tabs,
+  TextField
+} from '../../../components/ui'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { DataGrid } from '../../../components/ui/DataGrid'
 import { Drawer } from '../../../components/ui/Drawer'
@@ -13,6 +23,16 @@ import { MetadataFields } from '../../../components/ui/MetadataFields'
 import { useTRPC } from '../../../trpc'
 import { runAsyncAction } from '../../../utils/async'
 import { notificationFeedback } from '../../../utils/notifications'
+
+type ArticleForm = {
+  author: string
+  contentText: string
+  description: string
+  imageUrl: string
+  language: string
+  siteName: string
+  title: string
+}
 
 type LinkDraft = {
   active: boolean
@@ -38,6 +58,7 @@ export default function AdministratorLinksPage() {
   const createLink = useMutation(trpc.links.create.mutationOptions())
   const updateLink = useMutation(trpc.links.update.mutationOptions())
   const deleteLink = useMutation(trpc.links.delete.mutationOptions())
+  const updateArticle = useMutation(trpc.articles.update.mutationOptions())
   type LinkRow = NonNullable<typeof links.data>[number]
   const {
     control,
@@ -48,10 +69,10 @@ export default function AdministratorLinksPage() {
   } = useForm<LinkDraft>({ defaultValues: emptyLink })
   const [editor, setEditor] = useState<LinkDraft | null>(null)
   const [deleting, setDeleting] = useState<LinkRow | null>(null)
-  const [linkTab, setLinkTab] = useState('profile')
+  const [previewing, setPreviewing] = useState<LinkRow | null>(null)
+  const [selectedArticleId, setSelectedArticleId] = useState<null | string>(null)
+  const [drawerTab, setDrawerTab] = useState('edit-link')
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [activeFilter, setActiveFilter] = useState('all')
   const [feedFilter, setFeedFilter] = useState('all')
   const [busy, setBusy] = useState(false)
   const { setError, setNotice } = notificationFeedback
@@ -61,10 +82,40 @@ export default function AdministratorLinksPage() {
       { enabled: Boolean(editor?.id), refetchInterval: 5000, retry: false }
     )
   )
+  const articleId = details.data ? details.data.articleId : selectedArticleId
+  const articleDetails = useQuery(
+    trpc.articles.details.queryOptions({ id: articleId ?? '' }, { enabled: Boolean(articleId), retry: false })
+  )
+  const previewArticle = useQuery(
+    trpc.articles.details.queryOptions(
+      { id: previewing?.articleId ?? '' },
+      { enabled: Boolean(previewing?.articleId), retry: false }
+    )
+  )
+  const {
+    formState: { errors: articleErrors },
+    handleSubmit: handleArticleSubmit,
+    register: registerArticle,
+    reset: resetArticle
+  } = useForm<ArticleForm>()
 
   useEffect(() => {
     if (editor) reset(editor)
   }, [editor, reset])
+
+  useEffect(() => {
+    if (articleDetails.data) {
+      resetArticle({
+        author: articleDetails.data.author ?? '',
+        contentText: articleDetails.data.contentText ?? '',
+        description: articleDetails.data.description ?? '',
+        imageUrl: articleDetails.data.imageUrl ?? '',
+        language: articleDetails.data.language ?? '',
+        siteName: articleDetails.data.siteName ?? '',
+        title: articleDetails.data.title
+      })
+    }
+  }, [articleDetails.data, resetArticle])
 
   async function refreshLinks() {
     await queryClient.invalidateQueries({ queryKey: trpc.links.list.queryKey() })
@@ -87,6 +138,7 @@ export default function AdministratorLinksPage() {
           await createLink.mutateAsync({ feedId: values.feedId || null, url: values.url })
         }
         setEditor(null)
+        setSelectedArticleId(null)
         await refreshLinks()
         if (id) await queryClient.invalidateQueries({ queryKey: trpc.links.details.queryKey({ id }) })
         setNotice(id ? 'Link updated.' : 'Link created.', values.url.trim())
@@ -109,50 +161,65 @@ export default function AdministratorLinksPage() {
     )
   }
 
+  async function saveArticle(values: ArticleForm) {
+    if (!articleId) return
+    const id = articleId
+    await runAsyncAction(
+      async () => {
+        await updateArticle.mutateAsync({ ...values, id })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: trpc.links.list.queryKey() }),
+          queryClient.invalidateQueries({ queryKey: trpc.articles.details.queryKey({ id }) })
+        ])
+        setNotice('Article updated.', values.title.trim())
+      },
+      { setBusy, setError, setNotice }
+    )
+  }
+
   const columns: ColDef<LinkRow>[] = [
-    { field: 'url', minWidth: 280 },
+    {
+      field: 'article.title',
+      headerName: 'Article',
+      minWidth: 240,
+      valueGetter: ({ data }) => data?.article?.title ?? 'No article'
+    },
     {
       field: 'feed.name',
       headerName: 'Feed',
       minWidth: 180,
       valueGetter: ({ data }) => data?.feed?.name ?? 'Unassigned'
     },
-    { field: 'status', minWidth: 140 },
-    {
-      cellDataType: false,
-      cellRenderer: ({ value }: ICellRendererParams<LinkRow, boolean>) => (
-        <span aria-label={value ? 'Active link' : 'Inactive link'} role="img" title={value ? 'Active' : 'Inactive'}>
-          {value ? (
-            <Check aria-hidden className="text-success" size={18} strokeWidth={3} />
-          ) : (
-            <X aria-hidden className="text-text-tertiary" size={18} />
-          )}
-        </span>
-      ),
-      field: 'active',
-      headerName: 'Active',
-      valueFormatter: ({ value }) => (value ? 'Active' : 'Inactive')
-    },
-    { field: 'attempts', minWidth: 120 },
-    { field: 'lastError', headerName: 'Extraction error', minWidth: 220 },
-    {
-      field: 'lastAttempt',
-      headerName: 'Last attempt',
-      valueFormatter: ({ value }) => (value ? new Date(value).toLocaleString() : 'Never')
-    },
     {
       cellRenderer: ({ data }: ICellRendererParams<LinkRow>) =>
         data ? (
           <div className="flex h-full items-center gap-1">
+            <a
+              aria-label={`Open ${data.url}`}
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-pill text-link transition-colors hover:bg-background-subtle hover:text-link-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-link"
+              href={data.url}
+              rel="noreferrer"
+              target="_blank"
+              title={`Open ${data.url}`}
+            >
+              <ExternalLink aria-hidden className="size-4.5" />
+            </a>
+            <IconButton
+              disabled={busy || editor !== null || !data.articleId}
+              icon={Eye}
+              label={`Preview article for ${data.url}`}
+              onClick={() => setPreviewing(data)}
+            />
             <IconButton
               disabled={busy || editor !== null}
               icon={Pencil}
-              label={`Edit ${data.url}`}
+              label={`Open ${data.url}`}
               onClick={() => {
                 setError('')
                 setNotice('')
                 setDeleting(null)
-                setLinkTab('profile')
+                setDrawerTab('edit-link')
+                setSelectedArticleId(data.articleId)
                 setEditor({
                   active: data.active,
                   feedId: data.feedId ?? '',
@@ -186,28 +253,42 @@ export default function AdministratorLinksPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-lead font-semibold">Links</h1>
+      <h1 className="mb-4 text-lead font-semibold">Injests</h1>
       {editor && (
         <Drawer
           disabled={busy}
           footer={
             <>
-              <Button disabled={busy} icon={X} onClick={() => setEditor(null)} variant="secondary">
+              <Button
+                disabled={busy}
+                icon={X}
+                onClick={() => {
+                  setEditor(null)
+                  setSelectedArticleId(null)
+                }}
+                variant="secondary"
+              >
                 Cancel
               </Button>
-              {linkTab === 'profile' && (
+              {drawerTab === 'edit-link' && (
                 <Button form={formId} icon={Save} loading={busy} type="submit">
                   {editor.id ? 'Save link' : 'Create link'}
+                </Button>
+              )}
+              {drawerTab === 'edit-article' && articleId && articleDetails.data && (
+                <Button form={`${formId}-article`} icon={Save} loading={busy} type="submit">
+                  Save article
                 </Button>
               )}
             </>
           }
           onClose={() => {
             setEditor(null)
+            setSelectedArticleId(null)
             setError('')
           }}
           returnFocusLabel={editor.id ? `Edit ${editor.url}` : 'New link'}
-          title={editor.id ? 'Edit link' : 'New link'}
+          title={editor.id ? `Edit link: ${editor.url}` : 'New link'}
         >
           <Tabs
             disabled={busy}
@@ -289,56 +370,263 @@ export default function AdministratorLinksPage() {
                   </form>
                 ),
                 icon: Link2,
-                label: 'Profile',
-                value: 'profile'
+                label: 'Edit Link',
+                value: 'edit-link'
               },
-              ...(editor.id
-                ? [
-                    {
-                      content: details.isPending ? (
-                        <Feedback variant="info">Loading link information...</Feedback>
-                      ) : details.isError ? (
-                        <>
-                          <Feedback>Unable to load link information.</Feedback>
-                          <Button icon={RotateCw} onClick={() => void details.refetch()} variant="secondary">
-                            Try again
-                          </Button>
-                        </>
-                      ) : (
-                        <MetadataFields
-                          title="Link"
-                          values={{
-                            active: details.data.active,
-                            attempts: details.data.attempts,
-                            createdAt: details.data.createdAt,
-                            createdByEmail: details.data.createdBy?.email ?? null,
-                            createdById: details.data.createdById,
-                            createdByName: details.data.createdBy?.name ?? null,
-                            feed: details.data.feed?.name ?? 'Unassigned',
-                            feedId: details.data.feedId,
-                            id: details.data.id,
-                            lastAttempt: details.data.lastAttempt,
-                            lastError: details.data.lastError,
-                            status: details.data.status,
-                            updatedAt: details.data.updatedAt,
-                            updatedByEmail: details.data.updatedBy?.email ?? null,
-                            updatedById: details.data.updatedById,
-                            updatedByName: details.data.updatedBy?.name ?? null,
-                            url: details.data.url
-                          }}
+              {
+                content: !articleId ? (
+                  <Feedback variant="info">
+                    {editor.id
+                      ? 'This link has not produced an article yet.'
+                      : 'Save this link before editing its article.'}
+                  </Feedback>
+                ) : articleDetails.isPending ? (
+                  <Feedback variant="info">Loading article information...</Feedback>
+                ) : articleDetails.isError ? (
+                  <>
+                    <Feedback>Unable to load article information: {articleDetails.error.message}</Feedback>
+                    <Button icon={RotateCw} onClick={() => void articleDetails.refetch()} variant="secondary">
+                      Try again
+                    </Button>
+                  </>
+                ) : (
+                  <form className="grid gap-7" id={`${formId}-article`} onSubmit={handleArticleSubmit(saveArticle)}>
+                    <div className="border-b border-border-subtle pb-5">
+                      <h3 className="text-lead font-semibold">Article details</h3>
+                      <p className="mt-1 text-small text-text-secondary">
+                        Edit the article text and metadata. Saving does not regenerate its summary.
+                      </p>
+                    </div>
+                    <TextField
+                      autoFocus
+                      disabled={busy}
+                      error={articleErrors.title?.message}
+                      label="Title"
+                      maxLength={1000}
+                      {...registerArticle('title', {
+                        maxLength: { message: 'Title must be 1000 characters or fewer.', value: 1000 },
+                        validate: (value) => value.trim().length > 0 || 'Enter a title.'
+                      })}
+                    />
+                    {(
+                      [
+                        ['author', 'Author', 1000],
+                        ['siteName', 'Publication', 1000],
+                        ['language', 'Language', 100]
+                      ] as const
+                    ).map(([field, label, maxLength]) => (
+                      <TextField
+                        disabled={busy}
+                        error={articleErrors[field]?.message}
+                        key={field}
+                        label={label}
+                        maxLength={maxLength}
+                        {...registerArticle(field, {
+                          maxLength: {
+                            message: `${label} must be ${maxLength} characters or fewer.`,
+                            value: maxLength
+                          }
+                        })}
+                      />
+                    ))}
+                    <TextField
+                      disabled={busy}
+                      error={articleErrors.imageUrl?.message}
+                      label="Image URL"
+                      maxLength={2048}
+                      type="url"
+                      {...registerArticle('imageUrl', {
+                        maxLength: { message: 'Image URL must be 2048 characters or fewer.', value: 2048 },
+                        pattern: { message: 'Enter a valid http(s) image URL.', value: /^https?:\/\/\S+$/i }
+                      })}
+                    />
+                    {(
+                      [
+                        ['description', 'Description', 10000, 4],
+                        ['contentText', 'Article text', 5000000, 16]
+                      ] as const
+                    ).map(([field, label, maxLength, rows]) => (
+                      <div className="grid gap-2" key={field}>
+                        <FormLabel htmlFor={`${formId}-article-${field}`}>{label}</FormLabel>
+                        <FieldHelp error={articleErrors[field]?.message} id={`${formId}-article-${field}-message`} />
+                        <textarea
+                          aria-describedby={articleErrors[field] ? `${formId}-article-${field}-message` : undefined}
+                          aria-invalid={Boolean(articleErrors[field])}
+                          className="w-full rounded-control border border-border bg-background-elevated px-4 py-3 text-body text-text-primary outline-none focus:border-link focus:ring-3 focus:ring-link/15 disabled:opacity-50 aria-invalid:border-danger"
+                          disabled={busy}
+                          id={`${formId}-article-${field}`}
+                          maxLength={maxLength}
+                          rows={rows}
+                          {...registerArticle(field, {
+                            maxLength: {
+                              message: `${label} must be ${maxLength} characters or fewer.`,
+                              value: maxLength
+                            }
+                          })}
                         />
-                      ),
-                      icon: Info,
-                      label: 'Information',
-                      value: 'information'
-                    }
-                  ]
-                : [])
+                      </div>
+                    ))}
+                  </form>
+                ),
+                icon: Pencil,
+                label: 'Edit Article',
+                value: 'edit-article'
+              },
+              {
+                content: (
+                  <div className="grid gap-8">
+                    {!editor.id ? (
+                      <Feedback variant="info">Save this link to view its information.</Feedback>
+                    ) : details.isPending ? (
+                      <Feedback variant="info">Loading link information...</Feedback>
+                    ) : details.isError ? (
+                      <>
+                        <Feedback>Unable to load link information: {details.error.message}</Feedback>
+                        <Button icon={RotateCw} onClick={() => void details.refetch()} variant="secondary">
+                          Try again
+                        </Button>
+                      </>
+                    ) : (
+                      <MetadataFields
+                        title="Link"
+                        values={{
+                          active: details.data.active,
+                          article: details.data.article?.title ?? 'No article',
+                          attempts: details.data.attempts,
+                          createdAt: details.data.createdAt,
+                          createdByEmail: details.data.createdBy?.email ?? null,
+                          createdById: details.data.createdById,
+                          createdByName: details.data.createdBy?.name ?? null,
+                          feed: details.data.feed?.name ?? 'Unassigned',
+                          feedId: details.data.feedId,
+                          id: details.data.id,
+                          lastAttempt: details.data.lastAttempt,
+                          lastError: details.data.lastError,
+                          status: details.data.status,
+                          updatedAt: details.data.updatedAt,
+                          updatedByEmail: details.data.updatedBy?.email ?? null,
+                          updatedById: details.data.updatedById,
+                          updatedByName: details.data.updatedBy?.name ?? null,
+                          url: details.data.url
+                        }}
+                      />
+                    )}
+                    {articleId &&
+                      (articleDetails.isPending ? (
+                        <Feedback variant="info">Loading article information...</Feedback>
+                      ) : articleDetails.isError ? (
+                        <Feedback>Unable to load article information: {articleDetails.error.message}</Feedback>
+                      ) : (
+                        <>
+                          <MetadataFields
+                            title="Article"
+                            values={{
+                              author: articleDetails.data.author,
+                              contentHash: articleDetails.data.contentHash,
+                              createdAt: articleDetails.data.createdAt,
+                              createdBy: articleDetails.data.createdBy?.name ?? articleDetails.data.createdBy?.email,
+                              createdById: articleDetails.data.createdById,
+                              extractedAt: articleDetails.data.extractedAt,
+                              id: articleDetails.data.id,
+                              language: articleDetails.data.language,
+                              publishedAt: articleDetails.data.publishedAt,
+                              siteName: articleDetails.data.siteName,
+                              sourceUrl: articleDetails.data.link?.url ?? null,
+                              updatedAt: articleDetails.data.updatedAt,
+                              updatedBy: articleDetails.data.updatedBy?.name ?? articleDetails.data.updatedBy?.email,
+                              updatedById: articleDetails.data.updatedById
+                            }}
+                          />
+                          <section className="grid gap-3">
+                            <h3 className="text-lead font-semibold">Summary</h3>
+                            {articleDetails.data.summary ? (
+                              <>
+                                <p className="whitespace-pre-wrap text-body leading-relaxed">
+                                  {articleDetails.data.summary.summary}
+                                </p>
+                                <MetadataFields
+                                  values={{
+                                    generatedAt: articleDetails.data.summary.generatedAt,
+                                    language: articleDetails.data.summary.language,
+                                    model: articleDetails.data.summary.modelName,
+                                    tokens: articleDetails.data.summary.tokenCount,
+                                    version: articleDetails.data.summary.version
+                                  }}
+                                />
+                              </>
+                            ) : (
+                              <Feedback variant="info">No summary has been generated for this article yet.</Feedback>
+                            )}
+                          </section>
+                        </>
+                      ))}
+                  </div>
+                ),
+                icon: Info,
+                label: 'Information',
+                value: 'information'
+              }
             ]}
-            label="Link details"
-            onValueChange={setLinkTab}
-            value={linkTab}
+            label="Injests details"
+            onValueChange={setDrawerTab}
+            value={drawerTab}
           />
+        </Drawer>
+      )}
+      {previewing && (
+        <Drawer
+          onClose={() => setPreviewing(null)}
+          returnFocusLabel={`Preview article for ${previewing.url}`}
+          title={`Preview Article: ${previewing.article?.title ?? previewing.url}`}
+        >
+          {previewArticle.isPending ? (
+            <Feedback variant="info">Loading article preview...</Feedback>
+          ) : previewArticle.isError ? (
+            <>
+              <Feedback>Unable to load article preview: {previewArticle.error.message}</Feedback>
+              <Button icon={RotateCw} onClick={() => void previewArticle.refetch()} variant="secondary">
+                Try again
+              </Button>
+            </>
+          ) : (
+            <div className="grid gap-8 rounded-xl border border-border-subtle bg-background-elevated p-6">
+              <section className="grid gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-caption font-semibold uppercase tracking-[0.08em] text-link">Article</p>
+                    <h2 className="mt-2 text-heading-sm font-semibold">{previewArticle.data.title}</h2>
+                  </div>
+                  <a
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-subtle px-3 text-small font-medium text-link no-underline hover:bg-background-elevated"
+                    href={previewArticle.data.link?.url ?? previewing.url}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    Open source <ExternalLink aria-hidden size={16} />
+                  </a>
+                </div>
+                {previewArticle.data.description && (
+                  <p className="text-small text-text-secondary">{previewArticle.data.description}</p>
+                )}
+                {previewArticle.data.imageUrl && (
+                  <img
+                    alt=""
+                    className="max-h-64 w-full rounded-xl object-cover"
+                    loading="lazy"
+                    src={previewArticle.data.imageUrl}
+                  />
+                )}
+              </section>
+              {previewArticle.data.contentText ? (
+                <section className="grid gap-3 border-t border-border-subtle pt-6">
+                  <h3 className="text-lead font-semibold">Article text</h3>
+                  <p className="whitespace-pre-wrap text-body leading-relaxed">{previewArticle.data.contentText}</p>
+                </section>
+              ) : (
+                <Feedback variant="info">No article text is available.</Feedback>
+              )}
+            </div>
+          )}
         </Drawer>
       )}
       {deleting && (
@@ -351,20 +639,21 @@ export default function AdministratorLinksPage() {
           title="Delete link"
         />
       )}
-      <div className="mb-4 grid grid-cols-1 items-end gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-[auto_minmax(180px,1fr)_180px_180px_180px_auto]">
+      <div className="mb-4 grid grid-cols-1 items-end gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-[auto_minmax(180px,1fr)_180px_auto]">
         <Button
           disabled={busy || editor !== null}
           icon={Plus}
           onClick={() => {
             setDeleting(null)
-            setLinkTab('profile')
+            setSelectedArticleId(null)
+            setDrawerTab('edit-link')
             setEditor(emptyLink)
           }}
         >
           New link
         </Button>
         <TextField
-          label="Search links"
+          label="Search injests"
           onChange={(event) => setSearch(event.target.value)}
           type="search"
           value={search}
@@ -380,31 +669,13 @@ export default function AdministratorLinksPage() {
           ]}
           value={feedFilter}
         />
-        <Select
-          label="Processing status"
-          onValueChange={setStatusFilter}
-          options={[{ label: '', value: 'all' }, ...statusOptions]}
-          value={statusFilter}
-        />
-        <Select
-          label="Active state"
-          onValueChange={setActiveFilter}
-          options={[
-            { label: '', value: 'all' },
-            { label: 'Active', value: 'active' },
-            { label: 'Inactive', value: 'inactive' }
-          ]}
-          value={activeFilter}
-        />
         <IconButton
           className="size-13 min-h-13"
-          disabled={!search && statusFilter === 'all' && activeFilter === 'all' && feedFilter === 'all'}
+          disabled={!search && feedFilter === 'all'}
           icon={RotateCw}
-          label="Reset link filters"
+          label="Reset injest filters"
           onClick={() => {
             setSearch('')
-            setStatusFilter('all')
-            setActiveFilter('all')
             setFeedFilter('all')
           }}
         />
@@ -429,13 +700,17 @@ export default function AdministratorLinksPage() {
       ) : (
         <DataGrid
           columns={columns}
-          rows={links.data.filter(
-            (link) =>
-              (feedFilter === 'all' || (feedFilter === 'none' ? link.feedId === null : link.feedId === feedFilter)) &&
-              (statusFilter === 'all' || link.status === statusFilter) &&
-              (activeFilter === 'all' || link.active === (activeFilter === 'active'))
-          )}
-          search={search}
+          rows={links.data.filter((link) => {
+            const matchesFeed =
+              feedFilter === 'all' || (feedFilter === 'none' ? link.feedId === null : link.feedId === feedFilter)
+            const searchText = search.trim().toLocaleLowerCase()
+            const matchesSearch =
+              !searchText ||
+              [link.url, link.article?.title, link.feed?.name].some((value) =>
+                value?.toLocaleLowerCase().includes(searchText)
+              )
+            return matchesFeed && matchesSearch
+          })}
         />
       )}
     </>

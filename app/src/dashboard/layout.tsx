@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
-  FileText,
   FolderKanban,
   LayoutDashboard,
   Link2,
@@ -70,10 +69,7 @@ export default function DashboardLayout({ darkMode, onToggleTheme }: { darkMode:
                 <Rss size={18} /> Feeds
               </NavLink>
               <NavLink className={dashboardNavClassName} to="/dashboard/admin/links">
-                <Link2 size={18} /> Links
-              </NavLink>
-              <NavLink className={dashboardNavClassName} to="/dashboard/admin/articles">
-                <FileText size={18} /> Articles
+                <Link2 size={18} /> Injests
               </NavLink>
               <NavLink className={dashboardNavClassName} end to="/dashboard">
                 <ArrowLeft size={18} /> Dashboard

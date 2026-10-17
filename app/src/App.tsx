@@ -7,7 +7,6 @@ import AuthPage from './auth/login/page'
 import VerifyPage from './auth/verify/page'
 import { Footer } from './components/Footer'
 import { Brand, Button, Feedback, PageState, ThemeToggle } from './components/ui'
-import AdministratorArticlesPage from './dashboard/admin/articles/page'
 import AdministratorFeedsPage from './dashboard/admin/feeds/page'
 import AdministratorLayout from './dashboard/admin/layout'
 import AdministratorLinksPage from './dashboard/admin/links/page'
@@ -79,8 +78,8 @@ function App() {
             <Route element={<AdministratorUsersPage />} path="users" />
             <Route element={<ProjectsPage />} path="projects" />
             <Route element={<AdministratorFeedsPage />} path="feeds" />
-            <Route element={<AdministratorArticlesPage />} path="articles" />
             <Route element={<AdministratorLinksPage />} path="links" />
+            <Route element={<Navigate replace to="/dashboard/admin/links" />} path="articles" />
           </Route>
           <Route element={<Navigate replace to="/dashboard/settings" />} path="security" />
         </Route>

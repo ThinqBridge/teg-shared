@@ -23,11 +23,15 @@ export function DashboardHeader({
   const administrator = pathname.startsWith('/dashboard/admin')
   const pageTitle = pathname.endsWith('/users')
     ? 'Users'
-    : pathname.endsWith('/projects')
-      ? 'Projects'
-      : pathname.endsWith('/settings')
-        ? 'Settings'
-        : 'Overview'
+    : pathname.endsWith('/feeds')
+      ? 'Feeds'
+      : pathname.endsWith('/links') || pathname.endsWith('/articles')
+        ? 'Injests'
+        : pathname.endsWith('/projects')
+          ? 'Projects'
+          : pathname.endsWith('/settings')
+            ? 'Settings'
+            : 'Overview'
   const breadcrumbs = [
     { label: 'Dashboard', to: '/dashboard' },
     ...(administrator ? [{ label: 'Administrator', to: '/dashboard/admin/users' }] : []),

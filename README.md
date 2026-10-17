@@ -84,6 +84,24 @@ npm --prefix app run dev
 
 Open http://localhost:3000 to sign in or create an account.
 
+## Vercel Deployment
+
+Create three Vercel projects from this repository, with root directories
+`app`, `api`, and `service`. Each directory includes its Vercel configuration;
+the app project builds to `dist`, while the API and Python service run as
+Vercel Functions.
+
+Set `VITE_API_URL` in the app project to the deployed API origin. In the API
+project, configure `PORT`, `ALLOWED_ORIGINS`, `APP_URL`, `AUTH_URL`,
+`AUTH_SECRET`, `COOKIE_SECRET`, `DATABASE_URL`, and `REDIS_URL`; configure
+`RESEND_API_KEY` and `EMAIL_FROM` if email login is enabled. Set `SERVICE_URL`
+to the deployed Python service origin when API ingestion uses it. In the service
+project, set `CORS_ALLOWED_ORIGINS` to the app origin.
+
+The Temporal worker is a continuously polling process and is not hosted by these
+Vercel Function projects. Deploy it on a worker-capable host and configure it
+with the API's Temporal settings and the same database/service connectivity.
+
 Add procedures to [api/src/trpc/router.ts](api/src/trpc/router.ts), using `router`,
 `publicProcedure`, and `protectedProcedure` from [api/src/trpc/index.ts](api/src/trpc/index.ts).
 The procedure context includes Express requests/responses and the validated

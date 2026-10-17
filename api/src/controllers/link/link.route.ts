@@ -36,6 +36,7 @@ export const linkRouter = router({
   details: adminProcedure.input(linkIdSchema).query(async ({ input }) => {
     const link = await db.orm.public.Link.where((l) => and(l.id.eq(input.id), l.deletedAt.isNull()))
       .include('feed', (feed) => feed.select('id', 'name'))
+      .include('article', (article) => article.select('id', 'title'))
       .include('createdBy', (user) => user.select('id', 'name', 'email'))
       .include('updatedBy', (user) => user.select('id', 'name', 'email'))
       .include('deletedBy', (user) => user.select('id', 'name', 'email'))
@@ -52,12 +53,14 @@ export const linkRouter = router({
         'status',
         'active',
         'attempts',
+        'articleId',
         'lastAttempt',
         'lastError',
         'createdAt',
         'updatedAt'
       )
       .include('feed', (feed) => feed.select('id', 'name'))
+      .include('article', (article) => article.select('id', 'title'))
       .orderBy([(l) => l.createdAt.desc(), (l) => l.id.asc()])
       .all()
     return linkListSchema.parse(links)
