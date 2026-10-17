@@ -32,6 +32,7 @@ const linkSchema = z.object({
   feedId: z.string().nullable(),
   id: z.string(),
   lastAttempt: timestampSchema.nullable(),
+  lastError: z.string().nullable(),
   status: linkStatusSchema,
   updatedAt: timestampSchema,
   url: z.string()

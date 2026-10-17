@@ -46,11 +46,30 @@ dismissal. The dashboard logo lives above the navigation rather than in its head
 renaming, and removal. Email is shown read-only. `/dashboard/security` redirects
 to Settings for existing links.
 
-## Articles and Ideas
+## Articles
 
 Administrators can browse articles at `/dashboard/admin/articles` and view article
-details and generated summaries. **New idea** opens a form for a title and idea
-text, saved as an `IDEA` article. Creating an idea does not generate a summary.
+details and generated summaries. Articles are populated through link extraction.
+The grid's **Delete** action asks for confirmation and soft-deletes the article.
+The article drawer has **Form**, **Preview**, **Summary**, and **Information**
+tabs. Administrators can edit the title, author, publication, language, image URL,
+description, and article text on Form. Preview displays the saved article;
+Summary displays existing generated output. Saving does not regenerate summaries.
+
+Adding a feed queues link discovery and article extraction through the API's
+Temporal worker. Feed, link, and article lists refresh every five seconds.
+Extraction errors are available in feed information and on links; extracted full
+text appears in the article details drawer.
+
+The Feeds grid includes an **Extract** action for active feeds. It starts a new
+Temporal ingestion run, or reports that extraction is already running. Feed
+errors remain available in the Information tab rather than a grid column.
+The **Links** column counts saved, non-deleted links for each feed, regardless of
+extraction status or active state.
+
+The Links page can be filtered by feed (including **Unassigned**), processing
+status, and active state alongside text search. **Reset link filters** clears
+all filters.
 
 ## Shared Components
 

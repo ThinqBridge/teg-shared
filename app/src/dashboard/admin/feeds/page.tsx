@@ -1,7 +1,7 @@
 import type { ColDef, ICellRendererParams } from 'ag-grid-community'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Info, Pencil, Plus, RotateCw, Save, Trash2, X } from 'lucide-react'
+import { Check, Info, Pencil, Plus, RotateCw, RotateCwClock, Save, Trash2, X } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
@@ -22,10 +22,11 @@ export default function AdministratorFeedsPage() {
   const formId = useId()
   const trpc = useTRPC()
   const queryClient = useQueryClient()
-  const feeds = useQuery(trpc.feeds.list.queryOptions(undefined, { retry: false }))
+  const feeds = useQuery(trpc.feeds.list.queryOptions(undefined, { refetchInterval: 5000, retry: false }))
   const createFeed = useMutation(trpc.feeds.create.mutationOptions())
   const updateFeed = useMutation(trpc.feeds.update.mutationOptions())
   const deleteFeed = useMutation(trpc.feeds.delete.mutationOptions())
+  const extractFeed = useMutation(trpc.feeds.extract.mutationOptions())
   type FeedRow = NonNullable<typeof feeds.data>[number]
   const {
     control,
@@ -42,7 +43,10 @@ export default function AdministratorFeedsPage() {
   const [busy, setBusy] = useState(false)
   const { setError, setNotice } = notificationFeedback
   const details = useQuery(
-    trpc.feeds.details.queryOptions({ id: editor?.id ?? '' }, { enabled: Boolean(editor?.id), retry: false })
+    trpc.feeds.details.queryOptions(
+      { id: editor?.id ?? '' },
+      { enabled: Boolean(editor?.id), refetchInterval: 5000, retry: false }
+    )
   )
 
   useEffect(() => {
@@ -63,7 +67,10 @@ export default function AdministratorFeedsPage() {
         setEditor(null)
         await refreshFeeds()
         if (id) await queryClient.invalidateQueries({ queryKey: trpc.feeds.details.queryKey({ id }) })
-        setNotice(id ? 'Feed updated.' : 'Feed created.', `${values.name.trim()} (${values.rss.trim()})`)
+        setNotice(
+          id ? 'Feed updated.' : 'Feed created.',
+          id ? `${values.name.trim()} (${values.rss.trim()})` : 'Link discovery and article extraction are queued.'
+        )
       },
       { setBusy, setError, setNotice }
     )
@@ -83,9 +90,21 @@ export default function AdministratorFeedsPage() {
     )
   }
 
+  async function startExtraction(feed: FeedRow) {
+    await runAsyncAction(
+      async () => {
+        const result = await extractFeed.mutateAsync({ id: feed.id })
+        setNotice(result.alreadyRunning ? 'Feed extraction already running.' : 'Feed extraction started.', feed.name)
+        await refreshFeeds()
+      },
+      { setBusy, setError, setNotice }
+    )
+  }
+
   const columns: ColDef<FeedRow>[] = [
     { field: 'name', minWidth: 200 },
     { field: 'rss', headerName: 'RSS URL', minWidth: 280 },
+    { field: 'linkCount', headerName: 'Links', minWidth: 100 },
     {
       cellDataType: false,
       cellRenderer: ({ value }: ICellRendererParams<FeedRow, boolean>) => (
@@ -116,6 +135,12 @@ export default function AdministratorFeedsPage() {
       cellRenderer: ({ data }: ICellRendererParams<FeedRow>) =>
         data ? (
           <div className="flex h-full items-center gap-1">
+            <IconButton
+              disabled={busy || editor !== null || !data.active}
+              icon={RotateCwClock}
+              label={`Extract ${data.name}`}
+              onClick={() => void startExtraction(data)}
+            />
             <IconButton
               disabled={busy || editor !== null}
               icon={Pencil}
@@ -262,6 +287,9 @@ export default function AdministratorFeedsPage() {
                             createdByName: details.data.createdBy?.name ?? null,
                             id: details.data.id,
                             lastAttempt: details.data.lastAttempt,
+                            lastError: details.data.lastError,
+                            lastSuccessAt: details.data.lastSuccessAt,
+                            linkCount: details.data.linkCount,
                             name: details.data.name,
                             rss: details.data.rss,
                             updatedAt: details.data.updatedAt,

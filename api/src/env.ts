@@ -19,6 +19,10 @@ export const env = createEnv({
     PORT: z.coerce.number().int().positive(),
     REDIS_URL: z.url().refine((url) => ['redis:', 'rediss:'].includes(new URL(url).protocol)),
     RESEND_API_KEY: z.string().min(1).optional(),
+    SERVICE_URL: z.url().default('http://localhost:8000'),
+    TEMPORAL_ADDRESS: z.string().min(1).default('localhost:7233'),
+    TEMPORAL_NAMESPACE: z.string().min(1).default('default'),
+    TEMPORAL_TASK_QUEUE: z.string().min(1).default('feed-ingestion'),
     TRUSTED_PROXIES: z
       .string()
       .transform((value) => parseCommaSeparated(value).filter(Boolean))

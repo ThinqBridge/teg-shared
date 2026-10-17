@@ -26,6 +26,9 @@ const feedSchema = z.object({
   createdAt: timestampSchema,
   id: z.string(),
   lastAttempt: timestampSchema.nullable(),
+  lastError: z.string().nullable(),
+  lastSuccessAt: timestampSchema.nullable(),
+  linkCount: z.number().int().nonnegative(),
   name: z.string(),
   rss: z.string(),
   updatedAt: timestampSchema

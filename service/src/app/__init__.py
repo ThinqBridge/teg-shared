@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 from flask import Flask, jsonify
 from flask_cors import CORS
 
+from article.routes import article_blueprint
 from feed.routes import feed_blueprint
 
 
@@ -51,6 +52,7 @@ def create_app() -> Flask:
             supports_credentials=False
         )
     application.register_blueprint(feed_blueprint)
+    application.register_blueprint(article_blueprint)
 
     @application.get("/health")
     def health():

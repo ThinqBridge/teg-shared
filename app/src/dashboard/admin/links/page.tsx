@@ -33,7 +33,7 @@ export default function AdministratorLinksPage() {
   const formId = useId()
   const trpc = useTRPC()
   const queryClient = useQueryClient()
-  const links = useQuery(trpc.links.list.queryOptions(undefined, { retry: false }))
+  const links = useQuery(trpc.links.list.queryOptions(undefined, { refetchInterval: 5000, retry: false }))
   const feeds = useQuery(trpc.feeds.list.queryOptions(undefined, { retry: false }))
   const createLink = useMutation(trpc.links.create.mutationOptions())
   const updateLink = useMutation(trpc.links.update.mutationOptions())
@@ -52,10 +52,14 @@ export default function AdministratorLinksPage() {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [activeFilter, setActiveFilter] = useState('all')
+  const [feedFilter, setFeedFilter] = useState('all')
   const [busy, setBusy] = useState(false)
   const { setError, setNotice } = notificationFeedback
   const details = useQuery(
-    trpc.links.details.queryOptions({ id: editor?.id ?? '' }, { enabled: Boolean(editor?.id), retry: false })
+    trpc.links.details.queryOptions(
+      { id: editor?.id ?? '' },
+      { enabled: Boolean(editor?.id), refetchInterval: 5000, retry: false }
+    )
   )
 
   useEffect(() => {
@@ -130,6 +134,7 @@ export default function AdministratorLinksPage() {
       valueFormatter: ({ value }) => (value ? 'Active' : 'Inactive')
     },
     { field: 'attempts', minWidth: 120 },
+    { field: 'lastError', headerName: 'Extraction error', minWidth: 220 },
     {
       field: 'lastAttempt',
       headerName: 'Last attempt',
@@ -313,6 +318,7 @@ export default function AdministratorLinksPage() {
                             feedId: details.data.feedId,
                             id: details.data.id,
                             lastAttempt: details.data.lastAttempt,
+                            lastError: details.data.lastError,
                             status: details.data.status,
                             updatedAt: details.data.updatedAt,
                             updatedByEmail: details.data.updatedBy?.email ?? null,
@@ -345,7 +351,7 @@ export default function AdministratorLinksPage() {
           title="Delete link"
         />
       )}
-      <div className="mb-4 grid grid-cols-1 items-end gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-[auto_minmax(180px,1fr)_180px_180px_auto]">
+      <div className="mb-4 grid grid-cols-1 items-end gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-[auto_minmax(180px,1fr)_180px_180px_180px_auto]">
         <Button
           disabled={busy || editor !== null}
           icon={Plus}
@@ -362,6 +368,17 @@ export default function AdministratorLinksPage() {
           onChange={(event) => setSearch(event.target.value)}
           type="search"
           value={search}
+        />
+        <Select
+          disabled={feeds.isPending || feeds.isError}
+          label="Feed"
+          onValueChange={setFeedFilter}
+          options={[
+            { label: 'All feeds', value: 'all' },
+            { label: 'Unassigned', value: 'none' },
+            ...(feeds.data ?? []).map((feed) => ({ label: feed.name, value: feed.id }))
+          ]}
+          value={feedFilter}
         />
         <Select
           label="Processing status"
@@ -381,16 +398,25 @@ export default function AdministratorLinksPage() {
         />
         <IconButton
           className="size-13 min-h-13"
-          disabled={!search && statusFilter === 'all' && activeFilter === 'all'}
+          disabled={!search && statusFilter === 'all' && activeFilter === 'all' && feedFilter === 'all'}
           icon={RotateCw}
           label="Reset link filters"
           onClick={() => {
             setSearch('')
             setStatusFilter('all')
             setActiveFilter('all')
+            setFeedFilter('all')
           }}
         />
       </div>
+      {feeds.isError && (
+        <div className="mb-4">
+          <Feedback>Unable to load feeds: {feeds.error.message}</Feedback>
+          <Button className="mt-3" icon={RotateCw} onClick={() => void feeds.refetch()} variant="secondary">
+            Retry loading feeds
+          </Button>
+        </div>
+      )}
       {links.isPending ? (
         <Feedback variant="info">Loading links...</Feedback>
       ) : links.isError ? (
@@ -405,6 +431,7 @@ export default function AdministratorLinksPage() {
           columns={columns}
           rows={links.data.filter(
             (link) =>
+              (feedFilter === 'all' || (feedFilter === 'none' ? link.feedId === null : link.feedId === feedFilter)) &&
               (statusFilter === 'all' || link.status === statusFilter) &&
               (activeFilter === 'all' || link.active === (activeFilter === 'active'))
           )}

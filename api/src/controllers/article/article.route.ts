@@ -1,19 +1,29 @@
 import { and } from '@prisma/orm-postgres/orm-client'
 import { TRPCError } from '@trpc/server'
+import { createHash } from 'node:crypto'
+import { Temporal } from 'temporal-polyfill'
 
 import { db } from '../../prisma'
 import { adminProcedure, router } from '../../trpc'
-import { articleDetailsSchema, articleIdSchema, articleListSchema, createIdeaSchema } from './article.schema'
+import { articleDetailsSchema, articleIdSchema, articleListSchema, updateArticleSchema } from './article.schema'
 
 export const articleRouter = router({
-  create: adminProcedure.input(createIdeaSchema).mutation(async ({ ctx, input }) =>
-    db.orm.public.Article.select('id').create({
-      createdById: ctx.session.user.id,
-      ideaText: input.ideaText,
-      kind: 'IDEA',
-      title: input.title
+  delete: adminProcedure.input(articleIdSchema).mutation(async ({ ctx, input }) => {
+    await db.transaction(async (tx) => {
+      const article = await tx.orm.public.Article.where((a) => and(a.id.eq(input.id), a.deletedAt.isNull()))
+        .select('id')
+        .first()
+      if (!article) throw new TRPCError({ code: 'NOT_FOUND', message: 'Article not found.' })
+      const now = Temporal.Now.instant()
+      await tx.orm.public.Article.where({ id: input.id }).updateAll({
+        deletedAt: now,
+        deletedById: ctx.session.user.id,
+        updatedAt: now,
+        updatedById: ctx.session.user.id
+      })
     })
-  ),
+    return { success: true }
+  }),
   details: adminProcedure.input(articleIdSchema).query(async ({ input }) => {
     const article = await db.orm.public.Article.where((a) => and(a.id.eq(input.id), a.deletedAt.isNull()))
       .include('link', (link) => link.select('url'))
@@ -38,8 +48,6 @@ export const articleRouter = router({
         'description',
         'id',
         'imageUrl',
-        'ideaText',
-        'kind',
         'language',
         'publishedAt',
         'siteName',
@@ -58,5 +66,26 @@ export const articleRouter = router({
         summary: summary && !summary.deletedAt ? summary : null
       }))
     )
+  }),
+  update: adminProcedure.input(updateArticleSchema).mutation(async ({ ctx, input }) => {
+    await db.transaction(async (tx) => {
+      const article = await tx.orm.public.Article.where((a) => and(a.id.eq(input.id), a.deletedAt.isNull()))
+        .select('id', 'contentText', 'contentHash')
+        .first()
+      if (!article) throw new TRPCError({ code: 'NOT_FOUND', message: 'Article not found.' })
+      const { id, ...values } = input
+      await tx.orm.public.Article.where({ id }).updateAll({
+        ...values,
+        contentHash:
+          values.contentText === article.contentText
+            ? article.contentHash
+            : values.contentText
+              ? createHash('sha256').update(values.contentText).digest('hex')
+              : null,
+        updatedAt: Temporal.Now.instant(),
+        updatedById: ctx.session.user.id
+      })
+    })
+    return { success: true }
   })
 })

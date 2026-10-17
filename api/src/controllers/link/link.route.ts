@@ -45,7 +45,18 @@ export const linkRouter = router({
   }),
   list: adminProcedure.query(async () => {
     const links = await db.orm.public.Link.where((l) => l.deletedAt.isNull())
-      .select('id', 'feedId', 'url', 'status', 'active', 'attempts', 'lastAttempt', 'createdAt', 'updatedAt')
+      .select(
+        'id',
+        'feedId',
+        'url',
+        'status',
+        'active',
+        'attempts',
+        'lastAttempt',
+        'lastError',
+        'createdAt',
+        'updatedAt'
+      )
       .include('feed', (feed) => feed.select('id', 'name'))
       .orderBy([(l) => l.createdAt.desc(), (l) => l.id.asc()])
       .all()

@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'f1c77bf8e2fe020dbfd7e468e9c37bb570111f5fc985ee2549b73b1f1b15e654'>;
+  StorageHashBase<'f578ea8b027ea9e0f03fe2029bd3b7df6d9182d082f29f9d778e71c6468c2896'>;
 export type ExecutionHash =
   ExecutionHashBase<'ad36a19e27280022f273961c9623ddbcab5486394c9aec766ecaac8436abbf51'>;
 export type ProfileHash =
@@ -258,6 +258,7 @@ export type FieldOutputTypes = {
     readonly Article: {
       readonly author: CodecTypes['pg/text@1']['output'] | null;
       readonly contentHash: CodecTypes['pg/text@1']['output'] | null;
+      readonly contentText: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly createdById: CodecTypes['pg/text@1']['output'] | null;
       readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
@@ -265,9 +266,7 @@ export type FieldOutputTypes = {
       readonly description: CodecTypes['pg/text@1']['output'] | null;
       readonly extractedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly id: CodecTypes['pg/text@1']['output'];
-      readonly ideaText: CodecTypes['pg/text@1']['output'] | null;
       readonly imageUrl: CodecTypes['pg/text@1']['output'] | null;
-      readonly kind: 'LINK' | 'IDEA';
       readonly language: CodecTypes['pg/text@1']['output'] | null;
       readonly publishedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly siteName: CodecTypes['pg/text@1']['output'] | null;
@@ -422,6 +421,7 @@ export type FieldInputTypes = {
     readonly Article: {
       readonly author: CodecTypes['pg/text@1']['input'] | null;
       readonly contentHash: CodecTypes['pg/text@1']['input'] | null;
+      readonly contentText: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly createdById: CodecTypes['pg/text@1']['input'] | null;
       readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
@@ -429,9 +429,7 @@ export type FieldInputTypes = {
       readonly description: CodecTypes['pg/text@1']['input'] | null;
       readonly extractedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly id: CodecTypes['pg/text@1']['input'];
-      readonly ideaText: CodecTypes['pg/text@1']['input'] | null;
       readonly imageUrl: CodecTypes['pg/text@1']['input'] | null;
-      readonly kind: 'LINK' | 'IDEA';
       readonly language: CodecTypes['pg/text@1']['input'] | null;
       readonly publishedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly siteName: CodecTypes['pg/text@1']['input'] | null;
@@ -586,6 +584,7 @@ export type StorageColumnTypes = {
     readonly articles: {
       readonly author: CodecTypes['pg/text@1']['output'] | null;
       readonly contentHash: CodecTypes['pg/text@1']['output'] | null;
+      readonly contentText: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly createdById: CodecTypes['pg/text@1']['output'] | null;
       readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
@@ -593,9 +592,7 @@ export type StorageColumnTypes = {
       readonly description: CodecTypes['pg/text@1']['output'] | null;
       readonly extractedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly id: CodecTypes['pg/text@1']['output'];
-      readonly ideaText: CodecTypes['pg/text@1']['output'] | null;
       readonly imageUrl: CodecTypes['pg/text@1']['output'] | null;
-      readonly kind: 'LINK' | 'IDEA';
       readonly language: CodecTypes['pg/text@1']['output'] | null;
       readonly publishedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly siteName: CodecTypes['pg/text@1']['output'] | null;
@@ -750,6 +747,7 @@ export type StorageColumnInputTypes = {
     readonly articles: {
       readonly author: CodecTypes['pg/text@1']['input'] | null;
       readonly contentHash: CodecTypes['pg/text@1']['input'] | null;
+      readonly contentText: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly createdById: CodecTypes['pg/text@1']['input'] | null;
       readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
@@ -757,9 +755,7 @@ export type StorageColumnInputTypes = {
       readonly description: CodecTypes['pg/text@1']['input'] | null;
       readonly extractedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly id: CodecTypes['pg/text@1']['input'];
-      readonly ideaText: CodecTypes['pg/text@1']['input'] | null;
       readonly imageUrl: CodecTypes['pg/text@1']['input'] | null;
-      readonly kind: 'LINK' | 'IDEA';
       readonly language: CodecTypes['pg/text@1']['input'] | null;
       readonly publishedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly siteName: CodecTypes['pg/text@1']['input'] | null;
@@ -916,6 +912,7 @@ export namespace Models {
   export type public_Article = {
     author: CodecTypes['pg/text@1']['output'] | null;
     contentHash: CodecTypes['pg/text@1']['output'] | null;
+    contentText: CodecTypes['pg/text@1']['output'] | null;
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     createdById: CodecTypes['pg/text@1']['output'] | null;
     deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
@@ -923,9 +920,7 @@ export namespace Models {
     description: CodecTypes['pg/text@1']['output'] | null;
     extractedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
     id: CodecTypes['pg/text@1']['output'];
-    ideaText: CodecTypes['pg/text@1']['output'] | null;
     imageUrl: CodecTypes['pg/text@1']['output'] | null;
-    kind: 'LINK' | 'IDEA';
     language: CodecTypes['pg/text@1']['output'] | null;
     publishedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
     siteName: CodecTypes['pg/text@1']['output'] | null;
@@ -1260,6 +1255,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly contentText: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-temporal@1';
@@ -1303,26 +1304,10 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly ideaText: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
                 readonly imageUrl: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly kind: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/text@1', 'LINK'>;
-                  };
                   readonly many: false;
                 };
                 readonly language: {
@@ -1367,6 +1352,12 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
+                  readonly name: 'articles_createdAt_idx_9575dbd7';
+                  readonly prefix: 'articles_createdAt_idx';
+                  readonly columns: readonly ['createdAt'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'articles_createdById_idx_8bf640ed';
                   readonly prefix: 'articles_createdById_idx';
                   readonly columns: readonly ['createdById'];
@@ -1376,12 +1367,6 @@ type ContractBase = Omit<
                   readonly name: 'articles_deletedById_idx_6409fd1e';
                   readonly prefix: 'articles_deletedById_idx';
                   readonly columns: readonly ['deletedById'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'articles_kind_createdAt_idx_a3b548ae';
-                  readonly prefix: 'articles_kind_createdAt_idx';
-                  readonly columns: readonly ['kind', 'createdAt'];
                   readonly unique: false;
                 },
                 {
@@ -2620,10 +2605,6 @@ type ContractBase = Omit<
             };
           };
           readonly valueSet: {
-            readonly ArticleKind: {
-              readonly kind: 'valueSet';
-              readonly values: readonly ['LINK', 'IDEA'];
-            };
             readonly Status: {
               readonly kind: 'valueSet';
               readonly values: readonly ['PENDING', 'DONE', 'FAILED'];
@@ -2769,6 +2750,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly contentText: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -2806,16 +2791,8 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly ideaText: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
               readonly imageUrl: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly kind: {
-                readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly language: {
@@ -2905,6 +2882,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly author: { readonly column: 'author' };
                 readonly contentHash: { readonly column: 'contentHash' };
+                readonly contentText: { readonly column: 'contentText' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly createdById: { readonly column: 'createdById' };
                 readonly deletedAt: { readonly column: 'deletedAt' };
@@ -2912,9 +2890,7 @@ type ContractBase = Omit<
                 readonly description: { readonly column: 'description' };
                 readonly extractedAt: { readonly column: 'extractedAt' };
                 readonly id: { readonly column: 'id' };
-                readonly ideaText: { readonly column: 'ideaText' };
                 readonly imageUrl: { readonly column: 'imageUrl' };
-                readonly kind: { readonly column: 'kind' };
                 readonly language: { readonly column: 'language' };
                 readonly publishedAt: { readonly column: 'publishedAt' };
                 readonly siteName: { readonly column: 'siteName' };
@@ -3890,13 +3866,6 @@ type ContractBase = Omit<
           };
         };
         readonly enum: {
-          readonly ArticleKind: {
-            readonly codecId: 'pg/text@1';
-            readonly members: readonly [
-              { readonly name: 'LINK'; readonly value: 'LINK' },
-              { readonly name: 'IDEA'; readonly value: 'IDEA' },
-            ];
-          };
           readonly Status: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [

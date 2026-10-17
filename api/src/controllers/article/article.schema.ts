@@ -4,12 +4,25 @@ import { auditUserSchema, timestampSchema } from '../../utils/schema'
 
 export const articleIdSchema = z.object({ id: z.uuid() })
 
-export const createIdeaSchema = z.object({
-  ideaText: z.string().trim().min(1, 'Enter your idea.').max(50000),
-  title: z.string().trim().min(1, 'Enter a title.').max(300)
-})
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .transform((value) => value || null)
 
-const articleKindSchema = z.enum(['IDEA', 'LINK'])
+export const updateArticleSchema = articleIdSchema.extend({
+  author: optionalText(1000),
+  contentText: optionalText(5_000_000),
+  description: optionalText(10000),
+  imageUrl: z
+    .union([z.url({ protocol: /^https?$/ }).max(2048), z.literal(''), z.null()])
+    .transform((value) => value || null),
+  language: optionalText(100),
+  siteName: optionalText(1000),
+  title: z.string().trim().min(1, 'Enter a title.').max(1000)
+})
 
 const articleSummarySchema = z.object({
   generatedAt: timestampSchema,
@@ -25,9 +38,7 @@ const articleSchema = z.object({
   createdAt: timestampSchema,
   description: z.string().nullable(),
   id: z.string(),
-  ideaText: z.string().nullable(),
   imageUrl: z.string().nullable(),
-  kind: articleKindSchema,
   language: z.string().nullable(),
   link: z.object({ url: z.string() }).nullable(),
   publishedAt: timestampSchema.nullable(),
@@ -41,6 +52,7 @@ export const articleListSchema = z.array(articleSchema)
 
 export const articleDetailsSchema = articleSchema.extend({
   contentHash: z.string().nullable(),
+  contentText: z.string().nullable(),
   createdBy: auditUserSchema,
   createdById: z.string().nullable(),
   extractedAt: timestampSchema.nullable(),

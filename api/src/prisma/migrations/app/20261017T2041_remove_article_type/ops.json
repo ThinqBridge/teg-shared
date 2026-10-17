@@ -1,0 +1,164 @@
+[
+  {
+    "id": "dropCheckConstraint.articles.articles_kind_check_e45d6b84",
+    "label": "Drop check constraint \"articles_kind_check_e45d6b84\" on \"articles\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "articles_kind_check_e45d6b84",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"articles_kind_check_e45d6b84\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "articles_kind_check_e45d6b84",
+          "public",
+          "\"public\".\"articles\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"articles_kind_check_e45d6b84\"",
+        "sql": "ALTER TABLE \"public\".\"articles\" DROP CONSTRAINT \"articles_kind_check_e45d6b84\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"articles_kind_check_e45d6b84\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "articles_kind_check_e45d6b84",
+          "public",
+          "\"public\".\"articles\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.articles.articles_kind_createdAt_idx_a3b548ae",
+    "label": "Drop index \"articles_kind_createdAt_idx_a3b548ae\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "articles_kind_createdAt_idx_a3b548ae",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"articles_kind_createdAt_idx_a3b548ae\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_kind_createdAt_idx_a3b548ae\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"articles_kind_createdAt_idx_a3b548ae\"",
+        "sql": "DROP INDEX \"public\".\"articles_kind_createdAt_idx_a3b548ae\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"articles_kind_createdAt_idx_a3b548ae\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_kind_createdAt_idx_a3b548ae\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.articles.kind",
+    "label": "Drop column \"kind\" from \"articles\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "kind",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"kind\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "articles",
+          "kind"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"kind\"",
+        "sql": "ALTER TABLE \"public\".\"articles\" DROP COLUMN \"kind\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"kind\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "articles",
+          "kind"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.articles.articles_createdAt_idx_9575dbd7",
+    "label": "Create index \"articles_createdAt_idx_9575dbd7\" on \"articles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "articles_createdAt_idx_9575dbd7",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"articles_createdAt_idx_9575dbd7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_createdAt_idx_9575dbd7\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"articles_createdAt_idx_9575dbd7\"",
+        "sql": "CREATE INDEX \"articles_createdAt_idx_9575dbd7\" ON \"public\".\"articles\" (\"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"articles_createdAt_idx_9575dbd7\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_createdAt_idx_9575dbd7\""
+        ]
+      }
+    ]
+  }
+]

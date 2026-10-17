@@ -52,6 +52,50 @@ def test_rejects_private_host_before_fetch(monkeypatch: pytest.MonkeyPatch) -> N
     assert error.value.status_code == 422
 
 
+def test_follows_feed_redirects_and_resolves_relative_entries(monkeypatch):
+    monkeypatch.setattr(reader, "resolve_host", lambda _host: ["93.184.216.34"])
+    calls = []
+
+    def respond(request):
+        calls.append(str(request.url))
+        if request.url.host == "example.org":
+            return httpx.Response(301, headers={"location": "https://feeds.example.com/news/rss"})
+        return httpx.Response(200, content=FEED_XML.replace(b"https://example.org/story-1", b"story-1"))
+
+    result = read_feed(as_url("http://example.org/rss"), transport=httpx.MockTransport(respond))
+    assert len(calls) == 2
+    assert result.entries[0].link == "https://feeds.example.com/news/story-1"
+
+
+def test_feed_redirect_cannot_fetch_private_destination(monkeypatch):
+    monkeypatch.setattr(
+        reader, "resolve_host",
+        lambda host: ["127.0.0.1"] if host == "localhost" else ["93.184.216.34"]
+    )
+    calls = []
+
+    def respond(request):
+        calls.append(str(request.url))
+        return httpx.Response(302, headers={"location": "http://localhost/private"})
+
+    with pytest.raises(FeedReadError, match="public IP"):
+        read_feed(as_url("https://example.org/rss"), transport=httpx.MockTransport(respond))
+    assert len(calls) == 1
+
+
+def test_feed_redirect_loop_is_bounded(monkeypatch):
+    monkeypatch.setattr(reader, "resolve_host", lambda _host: ["93.184.216.34"])
+    calls = []
+
+    def respond(request):
+        calls.append(str(request.url))
+        return httpx.Response(302, headers={"location": "/rss"})
+
+    with pytest.raises(FeedReadError, match="redirect limit"):
+        read_feed(as_url("https://example.org/rss"), transport=httpx.MockTransport(respond))
+    assert len(calls) == 6
+
+
 def test_parse_route_returns_normalized_feed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("feed.routes.read_feed", lambda _url: FeedResult(title="Example News", entries=[]))
     response = create_app().test_client().get("/feeds/parse", query_string={"url": "https://example.org/rss"})

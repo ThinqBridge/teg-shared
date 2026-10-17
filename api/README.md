@@ -23,6 +23,76 @@ Migration history starts with a baseline of the current schema, alongside the
 pgvector extension migration. A database reset removes all accounts and sessions;
 register again and bootstrap a superuser using the procedure below.
 
+## Feed Ingestion with Temporal
+
+The API owns Temporal orchestration and Prisma persistence. The Python service
+only parses feeds and extracts article content with newspaper4k.
+
+Start the Temporal server, Python service, and API worker:
+
+```sh
+temporal server start-dev --db-filename /tmp/thinqbridge-temporal-dev.db
+# From the repository root, in separate terminals:
+npm run dev:service
+npm run dev:worker
+```
+
+`npm run dev` at the repository root also starts the worker. The worker uses the
+API's Doppler configuration and the following optional settings:
+
+- `SERVICE_URL`: Python service base URL, default `http://localhost:8000`.
+  Port 6000 is blocked by Node Fetch and must not be used.
+- `TEMPORAL_ADDRESS`: Temporal server address, default `localhost:7233`.
+- `TEMPORAL_NAMESPACE`: default `default`.
+- `TEMPORAL_TASK_QUEUE`: default `feed-ingestion`.
+
+Use the actual service addresses in deployment; deploy the API worker separately
+from the HTTP API. `npm run build` builds both; `npm run worker:start` starts the
+compiled worker. Temporal itself must have persistent storage.
+
+Newly created active feeds are picked up within roughly two seconds. Unattempted
+feed rows serve as durable pending dispatch records, so creating a feed does not
+depend on Temporal availability. Dispatch is retried after worker/server outages.
+Workflow IDs are `feed-ingestion-<feedId>`; duplicate running starts are ignored.
+This is initial ingestion, not a recurring feed-polling schedule.
+
+Administrators can manually rerun an active feed using `feeds.extract` (the
+Feeds grid's Extract action). Running workflows are not duplicated. A completed
+or failed workflow can be run again; previously completed links are skipped.
+Inactive or deleted feeds cannot be manually extracted.
+
+1. `discoverFeed` calls `/feeds/parse` and upserts HTTP(S) links, deduplicating
+   by normalized URL or feed entry GUID. Entries without usable URLs are skipped
+   with a warning. Existing inactive/deleted links are not resurrected.
+2. `extractArticle` calls `/articles/extract`, then atomically creates the article
+   and associates it with the link. It stores full `contentText`, content hash,
+   extraction date, metadata, and creator audit fields using Prisma.
+3. Links become `DONE` only after persistence. Failures become `FAILED` with
+   `lastError`; feed discovery errors are also stored. Admin lists refresh every
+   five seconds, and article details display extracted text.
+
+Activities retry transient errors up to five times with exponential backoff;
+invalid URLs, oversized documents, and non-article pages are non-retryable.
+Up to five articles run concurrently. A failed article does not prevent the other
+links from being attempted; any final failures fail the workflow visibly.
+Disabled/deleted feeds and links are checked before processing and persistence.
+Repeated/concurrent activities cannot create duplicate articles for a link.
+No Redis ingestion queue is needed because Temporal owns durable execution.
+Summarisation can be added after article extraction as another activity.
+
+Tests:
+
+```sh
+npm run test:ingestion
+doppler run -- env RUN_INGESTION_INTEGRATION=1 npm run test:ingestion
+```
+
+The integration test uses a real Temporal server and a disposable PostgreSQL
+database, which it migrates and deletes afterward. It checks retries, dispatch,
+deduplication, concurrent idempotency, partial failures, and saved article content
+against a local fixture HTTP service. Python tests exercise actual newspaper4k
+parsing independently.
+
 ## Prisma ORM
 
 Prisma ORM setup is scaffolded in:
@@ -89,11 +159,13 @@ Use the database statement to bootstrap the first superuser. Afterward, use the 
 ### Administrator Section
 
 `/dashboard/admin/articles` lists articles and displays their generated summaries.
-Use **New idea** to create an `IDEA` article with a title (up to 300 characters)
-and idea text (up to 50,000 characters). Both are required and trimmed. Creation
-records the signed-in administrator as the creator; it does not generate a summary.
-The `articles.create`, `articles.list`, and `articles.details` endpoints require
-`SUPERUSER`. Run idea input tests with
+The `articles.list`, `articles.details`, `articles.update`, and `articles.delete`
+endpoints require `SUPERUSER`. Articles are populated through link extraction.
+Deletion soft-deletes the article with administrator audit fields, hiding it from
+lists and details while preserving its source link and summary.
+Updates edit article text and metadata, record the updating administrator, and
+recompute the content hash when text changes. Extraction timestamps and generated
+summaries are not changed. Run input tests with
 `node --import tsx --test src/controllers/article/article.test.ts`.
 
 `/dashboard/admin/users` and `/dashboard/admin/projects` are restricted to `SUPERUSER`. Both views use AG Grid Community with sorting, filtering, resizing, and pagination. Project actions reuse the existing protected project endpoints.

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "column.public.articles.contentText",
+    "label": "Add column \"contentText\" to \"articles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "contentText",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"contentText\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "articles",
+          "contentText"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"contentText\"",
+        "sql": "ALTER TABLE \"public\".\"articles\" ADD COLUMN \"contentText\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"contentText\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "articles",
+          "contentText"
+        ]
+      }
+    ]
+  }
+]

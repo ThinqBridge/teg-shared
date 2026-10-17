@@ -1,0 +1,44 @@
+[
+  {
+    "id": "dropColumn.articles.ideaText",
+    "label": "Drop column \"ideaText\" from \"articles\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "ideaText",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"ideaText\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "articles",
+          "ideaText"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"ideaText\"",
+        "sql": "ALTER TABLE \"public\".\"articles\" DROP COLUMN \"ideaText\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"ideaText\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "articles",
+          "ideaText"
+        ]
+      }
+    ]
+  }
+]

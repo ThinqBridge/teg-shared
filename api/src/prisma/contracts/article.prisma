@@ -1,14 +1,7 @@
 // use prisma-8
-enum ArticleKind {
-  LINK
-  IDEA
-}
-
 model Article {
   id          String      @id @default(uuid())
-  kind        ArticleKind @default(LINK)
   title       String
-  ideaText    String?
   description String?
   author      String?
   siteName    String?
@@ -16,6 +9,7 @@ model Article {
   language    String?
   publishedAt DateTime?
   contentHash String?
+  contentText String?
   extractedAt DateTime?
 
   link        Link?
@@ -31,7 +25,7 @@ model Article {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @default(now())
 
-  @@index([kind, createdAt])
+  @@index([createdAt])
   @@index([publishedAt])
   @@index([createdById])
   @@index([updatedById])

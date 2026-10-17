@@ -53,19 +53,6 @@
     "namespaces": {
       "public": {
         "enum": {
-          "ArticleKind": {
-            "codecId": "pg/text@1",
-            "members": [
-              {
-                "name": "LINK",
-                "value": "LINK"
-              },
-              {
-                "name": "IDEA",
-                "value": "IDEA"
-              }
-            ]
-          },
           "Status": {
             "codecId": "pg/text@1",
             "members": [
@@ -259,6 +246,13 @@
                   "kind": "scalar"
                 }
               },
+              "contentText": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -308,31 +302,11 @@
                   "kind": "scalar"
                 }
               },
-              "ideaText": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "imageUrl": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
-                }
-              },
-              "kind": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                },
-                "valueSet": {
-                  "entityKind": "enum",
-                  "entityName": "ArticleKind",
-                  "namespaceId": "public",
-                  "plane": "domain"
                 }
               },
               "language": {
@@ -468,6 +442,9 @@
                 "contentHash": {
                   "column": "contentHash"
                 },
+                "contentText": {
+                  "column": "contentText"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -489,14 +466,8 @@
                 "id": {
                   "column": "id"
                 },
-                "ideaText": {
-                  "column": "ideaText"
-                },
                 "imageUrl": {
                   "column": "imageUrl"
-                },
-                "kind": {
-                  "column": "kind"
                 },
                 "language": {
                   "column": "language"
@@ -2203,13 +2174,6 @@
               "uniques": []
             },
             "articles": {
-              "checks": [
-                {
-                  "expression": "\"kind\" IN ('LINK', 'IDEA')",
-                  "name": "articles_kind_check_e45d6b84",
-                  "prefix": "articles_kind_check"
-                }
-              ],
               "columns": {
                 "author": {
                   "codecId": "pg/text@1",
@@ -2217,6 +2181,11 @@
                   "nullable": true
                 },
                 "contentHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "contentText": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -2260,30 +2229,10 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "ideaText": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
                 "imageUrl": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
-                },
-                "kind": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "default": {
-                    "kind": "literal",
-                    "value": "LINK"
-                  },
-                  "nullable": false,
-                  "valueSet": {
-                    "entityKind": "valueSet",
-                    "entityName": "ArticleKind",
-                    "namespaceId": "public",
-                    "plane": "storage"
-                  }
                 },
                 "language": {
                   "codecId": "pg/text@1",
@@ -2373,6 +2322,14 @@
               "indexes": [
                 {
                   "columns": [
+                    "createdAt"
+                  ],
+                  "name": "articles_createdAt_idx_9575dbd7",
+                  "prefix": "articles_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "createdById"
                   ],
                   "name": "articles_createdById_idx_8bf640ed",
@@ -2385,15 +2342,6 @@
                   ],
                   "name": "articles_deletedById_idx_6409fd1e",
                   "prefix": "articles_deletedById_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "kind",
-                    "createdAt"
-                  ],
-                  "name": "articles_kind_createdAt_idx_a3b548ae",
-                  "prefix": "articles_kind_createdAt_idx",
                   "unique": false
                 },
                 {
@@ -3776,13 +3724,6 @@
             }
           },
           "valueSet": {
-            "ArticleKind": {
-              "kind": "valueSet",
-              "values": [
-                "LINK",
-                "IDEA"
-              ]
-            },
             "Status": {
               "kind": "valueSet",
               "values": [
@@ -3797,7 +3738,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f1c77bf8e2fe020dbfd7e468e9c37bb570111f5fc985ee2549b73b1f1b15e654"
+    "storageHash": "f578ea8b027ea9e0f03fe2029bd3b7df6d9182d082f29f9d778e71c6468c2896"
   },
   "execution": {
     "executionHash": "ad36a19e27280022f273961c9623ddbcab5486394c9aec766ecaac8436abbf51",
