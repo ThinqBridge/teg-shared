@@ -5,6 +5,8 @@ import { z } from 'zod'
 
 import type { db } from '../prisma'
 
+import { isCurrentSummary } from '../ai/summary.activity'
+
 type Database = typeof db
 
 const feedResultSchema = z.object({
@@ -82,7 +84,13 @@ export function createIngestionActivities(database: Database, serviceURL: string
                   update: { lastSeenAt: Temporal.Now.instant() }
                 })
             await tx.orm.public.Link.where({ id: link.id }).updateAll({ lastSeenAt: Temporal.Now.instant() })
-            if (link.active && !link.deletedAt && link.status !== 'DONE') ids.add(link.id)
+            if (!link.active || link.deletedAt) continue
+            if (link.status !== 'DONE' || !link.articleId) ids.add(link.id)
+            else {
+              const article = await tx.orm.public.Article.where({ id: link.articleId }).include('summary').first()
+              if (article && !article.deletedAt && !isCurrentSummary(article.summary, article.contentHash))
+                ids.add(link.id)
+            }
           }
           await tx.orm.public.Feed.where({ id: feedId }).updateAll({
             lastError: null,

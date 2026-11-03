@@ -3,6 +3,8 @@ import { NativeConnection, Worker } from '@temporalio/worker'
 import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
+import { createArticleSummarizer } from '../ai/summary'
+import { createSummaryActivity } from '../ai/summary.activity'
 import { env } from '../env'
 import { db } from '../prisma'
 import { createIngestionActivities } from './activities'
@@ -13,7 +15,10 @@ const clientConnection = await Connection.connect({ address: env.TEMPORAL_ADDRES
 const client = new Client({ connection: clientConnection, namespace: env.TEMPORAL_NAMESPACE })
 const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js'
 const worker = await Worker.create({
-  activities: createIngestionActivities(db, env.SERVICE_URL),
+  activities: {
+    ...createIngestionActivities(db, env.SERVICE_URL),
+    summarizeArticle: createSummaryActivity(db, createArticleSummarizer(env.MODEL_ACCESS_KEY))
+  },
   connection,
   maxConcurrentActivityTaskExecutions: 5,
   namespace: env.TEMPORAL_NAMESPACE,

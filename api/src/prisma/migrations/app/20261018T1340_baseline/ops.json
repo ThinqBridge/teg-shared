@@ -80,7 +80,7 @@
     "execute": [
       {
         "description": "create table \"articles\"",
-        "sql": "CREATE TABLE \"public\".\"articles\" (\n  \"author\" text,\n  \"contentHash\" text,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdById\" text,\n  \"deletedAt\" timestamptz,\n  \"deletedById\" text,\n  \"description\" text,\n  \"extractedAt\" timestamptz,\n  \"id\" text NOT NULL,\n  \"ideaText\" text,\n  \"imageUrl\" text,\n  \"kind\" text DEFAULT 'LINK' NOT NULL,\n  \"language\" text,\n  \"publishedAt\" timestamptz,\n  \"siteName\" text,\n  \"title\" text NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updatedById\" text,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"articles_kind_check_e45d6b84\" CHECK (\"kind\" IN ('LINK', 'IDEA'))\n)",
+        "sql": "CREATE TABLE \"public\".\"articles\" (\n  \"author\" text,\n  \"contentHash\" text,\n  \"contentText\" text,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdById\" text,\n  \"deletedAt\" timestamptz,\n  \"deletedById\" text,\n  \"description\" text,\n  \"extractedAt\" timestamptz,\n  \"id\" text NOT NULL,\n  \"imageUrl\" text,\n  \"language\" text,\n  \"publishedAt\" timestamptz,\n  \"siteName\" text,\n  \"title\" text NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updatedById\" text,\n  PRIMARY KEY (\"id\")\n)",
         "params": []
       }
     ],
@@ -776,6 +776,45 @@
     ]
   },
   {
+    "id": "index.articles.articles_createdAt_idx_9575dbd7",
+    "label": "Create index \"articles_createdAt_idx_9575dbd7\" on \"articles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "articles_createdAt_idx_9575dbd7",
+        "table": "articles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"articles_createdAt_idx_9575dbd7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_createdAt_idx_9575dbd7\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"articles_createdAt_idx_9575dbd7\"",
+        "sql": "CREATE INDEX \"articles_createdAt_idx_9575dbd7\" ON \"public\".\"articles\" (\"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"articles_createdAt_idx_9575dbd7\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"articles_createdAt_idx_9575dbd7\""
+        ]
+      }
+    ]
+  },
+  {
     "id": "index.articles.articles_createdById_idx_8bf640ed",
     "label": "Create index \"articles_createdById_idx_8bf640ed\" on \"articles\"",
     "operationClass": "additive",
@@ -849,45 +888,6 @@
         "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
         "params": [
           "\"public\".\"articles_deletedById_idx_6409fd1e\""
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.articles.articles_kind_createdAt_idx_a3b548ae",
-    "label": "Create index \"articles_kind_createdAt_idx_a3b548ae\" on \"articles\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "articles_kind_createdAt_idx_a3b548ae",
-        "table": "articles"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"articles_kind_createdAt_idx_a3b548ae\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"articles_kind_createdAt_idx_a3b548ae\""
-        ]
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"articles_kind_createdAt_idx_a3b548ae\"",
-        "sql": "CREATE INDEX \"articles_kind_createdAt_idx_a3b548ae\" ON \"public\".\"articles\" (\"kind\", \"createdAt\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"articles_kind_createdAt_idx_a3b548ae\" exists",
-        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
-        "params": [
-          "\"public\".\"articles_kind_createdAt_idx_a3b548ae\""
         ]
       }
     ]

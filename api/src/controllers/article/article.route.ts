@@ -3,6 +3,9 @@ import { TRPCError } from '@trpc/server'
 import { createHash } from 'node:crypto'
 import { Temporal } from 'temporal-polyfill'
 
+import { createArticleSummarizer } from '../../ai/summary'
+import { createSummaryActivity } from '../../ai/summary.activity'
+import { env } from '../../env'
 import { db } from '../../prisma'
 import { adminProcedure, router } from '../../trpc'
 import { articleDetailsSchema, articleIdSchema, articleListSchema, updateArticleSchema } from './article.schema'
@@ -66,6 +69,11 @@ export const articleRouter = router({
         summary: summary && !summary.deletedAt ? summary : null
       }))
     )
+  }),
+  summarize: adminProcedure.input(articleIdSchema).mutation(async ({ input }) => {
+    const id = await createSummaryActivity(db, createArticleSummarizer(env.MODEL_ACCESS_KEY))(input.id)
+    if (!id) throw new TRPCError({ code: 'NOT_FOUND', message: 'Article not found.' })
+    return { id }
   }),
   update: adminProcedure.input(updateArticleSchema).mutation(async ({ ctx, input }) => {
     await db.transaction(async (tx) => {

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/f1c77bf8e2fe020dbfd7e468e9c37bb570111f5fc985ee2549b73b1f1b15e654/contract';
-import endContract from '../../snapshots/f1c77bf8e2fe020dbfd7e468e9c37bb570111f5fc985ee2549b73b1f1b15e654/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/f578ea8b027ea9e0f03fe2029bd3b7df6d9182d082f29f9d778e71c6468c2896/contract';
+import endContract from '../../snapshots/f578ea8b027ea9e0f03fe2029bd3b7df6d9182d082f29f9d778e71c6468c2896/contract.json' with { type: 'json' };
 import {
   Migration,
   MigrationCLI,
@@ -55,6 +55,7 @@ export default class M extends Migration<never, End> {
         columns: [
           col('author', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('contentHash', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('contentText', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('createdAt', 'timestamptz', {
             notNull: true,
             default: fn('now()'),
@@ -66,13 +67,7 @@ export default class M extends Migration<never, End> {
           col('description', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('extractedAt', 'timestamptz', { codecRef: { codecId: 'pg/timestamptz-temporal@1' } }),
           col('id', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
-          col('ideaText', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('imageUrl', 'text', { codecRef: { codecId: 'pg/text@1' } }),
-          col('kind', 'text', {
-            notNull: true,
-            default: lit('LINK'),
-            codecRef: { codecId: 'pg/text@1' },
-          }),
           col('language', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('publishedAt', 'timestamptz', { codecRef: { codecId: 'pg/timestamptz-temporal@1' } }),
           col('siteName', 'text', { codecRef: { codecId: 'pg/text@1' } }),
@@ -84,10 +79,7 @@ export default class M extends Migration<never, End> {
           }),
           col('updatedById', 'text', { codecRef: { codecId: 'pg/text@1' } }),
         ],
-        constraints: [
-          primaryKey(['id']),
-          checkExpression('articles_kind_check_e45d6b84', `"kind" IN ('LINK', 'IDEA')`),
-        ],
+        constraints: [primaryKey(['id'])],
       }),
       this.createTable({
         schema: 'public',
@@ -453,6 +445,12 @@ export default class M extends Migration<never, End> {
       this.createIndex({
         schema: 'public',
         table: 'articles',
+        index: 'articles_createdAt_idx_9575dbd7',
+        columns: ['createdAt'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'articles',
         index: 'articles_createdById_idx_8bf640ed',
         columns: ['createdById'],
       }),
@@ -461,12 +459,6 @@ export default class M extends Migration<never, End> {
         table: 'articles',
         index: 'articles_deletedById_idx_6409fd1e',
         columns: ['deletedById'],
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'articles',
-        index: 'articles_kind_createdAt_idx_a3b548ae',
-        columns: ['kind', 'createdAt'],
       }),
       this.createIndex({
         schema: 'public',

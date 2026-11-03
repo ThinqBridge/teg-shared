@@ -4,9 +4,10 @@
   "scripts": {
     "dev:app": "cd app && npm run dev",
     "dev:api": "cd api && npm run dev",
-    "dev:service": "cd service && doppler run -- env PORT=8000 uv run service",
-    "dev:worker": "npm --prefix api run worker",
-    "dev": "concurrently \"npm run dev:app\" \"npm run dev:api\" \"npm run dev:service\" \"npm run dev:worker\""
+    "dev:service": "cd service && npx kill-port 8000 && doppler run -- env PORT=8000 uv run service",
+    "dev:temporal": "temporal server start-dev --db-filename /tmp/thinqbridge-temporal-dev.db",
+    "dev:worker": "until temporal operator cluster health >/dev/null 2>&1; do sleep 1; done && npm --prefix api run worker",
+    "dev": "concurrently \"npm run dev:app\" \"npm run dev:api\" \"npm run dev:service\" \"npm run dev:worker\" \"npm run dev:temporal\""
   },
   "keywords": [],
   "author": "",

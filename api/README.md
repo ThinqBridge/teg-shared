@@ -78,9 +78,37 @@ links from being attempted; any final failures fail the workflow visibly.
 Disabled/deleted feeds and links are checked before processing and persistence.
 Repeated/concurrent activities cannot create duplicate articles for a link.
 No Redis ingestion queue is needed because Temporal owns durable execution.
-Summarisation can be added after article extraction as another activity.
+After extraction, `summarizeArticle` generates and persists the article summary
+as a separate retryable Temporal activity. Summary failures do not undo extraction;
+they fail the workflow, and rerunning the feed retries missing or stale summaries
+without re-extracting completed links.
 
-Tests:
+## AI Summaries
+
+All AI communication uses LangChain (`@langchain/openai`), including calls to
+DigitalOcean's OpenAI-compatible endpoint at `https://inference.do-ai.run/v1`.
+Set `MODEL_ACCESS_KEY` in the API's Doppler configuration for both the API server
+and worker. The summary model is `openai-gpt-oss-120b`; no OpenAI key is needed.
+Credentials stay server-side and are never stored in the database.
+
+Summaries contain 2-4 paragraphs in the article's language. The database stores
+the model, prompt version, source content hash, token usage when available, and
+generation time. Matching live summaries are reused. Regeneration updates the
+same summary row, increments its version, and clears outdated embeddings.
+Deleted articles are skipped, and article changes during generation prevent
+stale output from being saved. Source text over 100,000 characters is rejected
+rather than silently truncated; the model has a 4,096-token output budget and a
+90-second request timeout. Empty or truncated model output is not persisted.
+
+Administrators can generate summaries for existing articles with the
+`articles.summarize` mutation (`{ id: articleId }`). This reuses a current summary
+or regenerates a missing/stale one. Feed ingestion runs this automatically.
+LangChain performs no internal retries; Temporal owns ingestion retries.
+
+Run mocked provider tests with `npm run test:summary`. These do not need secrets
+or make paid inference requests.
+
+Ingestion tests:
 
 ```sh
 npm run test:ingestion

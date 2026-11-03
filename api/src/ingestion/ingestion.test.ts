@@ -14,6 +14,8 @@ import { Pool } from 'pg'
 import type { Contract } from '../prisma/generated/contract.d'
 import type { feedIngestionWorkflow } from './workflows'
 
+import { summaryModelName, summaryPromptVersion } from '../ai/summary'
+import { createSummaryActivity } from '../ai/summary.activity'
 import contractJson from '../prisma/generated/contract.json' with { type: 'json' }
 import { createIngestionActivities, normalizeLink } from './activities'
 import { dispatchPendingFeeds, startFeedExtraction } from './dispatcher'
@@ -112,7 +114,22 @@ describe('feed ingestion', () => {
         await once(service, 'listening')
         const address = service.address()
         assert.ok(address && typeof address !== 'string')
-        const activities = createIngestionActivities(database, `http://127.0.0.1:${address.port}`)
+        let summaryRequests = 0
+        const summarizeArticle = createSummaryActivity(database, async (article) => {
+          summaryRequests++
+          if (summaryRequests === 1) throw new Error('Temporary model outage')
+          return {
+            language: article.language,
+            modelName: summaryModelName,
+            promptVersion: summaryPromptVersion,
+            summary: `Summary of ${article.title}.`,
+            tokenCount: 100
+          }
+        })
+        const activities = {
+          ...createIngestionActivities(database, `http://127.0.0.1:${address.port}`),
+          summarizeArticle
+        }
         const user = await database.orm.public.User.select('id').create({
           email: `${name}@example.invalid`,
           firstName: 'Test',
@@ -160,6 +177,17 @@ describe('feed ingestion', () => {
           assert.equal(articles[0]?.createdById, user.id)
           assert.equal(articles[0]?.contentText, 'Original article text written for the ingestion test.')
           assert.ok(articles[0]?.extractedAt)
+          const summary = await database.orm.public.Summary.where({ articleId: articles[0]!.id }).first()
+          assert.equal(summary?.summary, 'Summary of Test article.')
+          assert.equal(summary?.sourceContentHash, 'a'.repeat(64))
+          assert.equal(summary?.modelName, summaryModelName)
+          assert.equal(summary?.promptVersion, summaryPromptVersion)
+          assert.equal(summary?.tokenCount, 100)
+          assert.equal(summary?.createdById, user.id)
+          assert.equal(summary?.version, 1)
+          assert.equal(summaryRequests, 2)
+          assert.equal(await activities.summarizeArticle(articles[0]!.id), summary?.id)
+          assert.equal(summaryRequests, 2)
           assert.equal(await activities.extractArticle(links[0]!.id), articles[0]?.id)
           assert.equal(articleRequests, 1)
           const restarted = await startFeedExtraction(client, feed.id, taskQueue)
@@ -172,6 +200,20 @@ describe('feed ingestion', () => {
           assert.equal((await database.orm.public.Article.all()).length, 1)
           assert.equal(articleRequests, 1)
 
+          await database.orm.public.Article.where({ id: articles[0]!.id }).updateAll({
+            contentHash: 'b'.repeat(64),
+            contentText: 'Updated article text.'
+          })
+          await Promise.all([
+            activities.summarizeArticle(articles[0]!.id),
+            activities.summarizeArticle(articles[0]!.id)
+          ])
+          const regenerated = await database.orm.public.Summary.where({ articleId: articles[0]!.id }).first()
+          assert.equal(regenerated?.id, summary?.id)
+          assert.equal(regenerated?.version, 2)
+          assert.equal(regenerated?.sourceContentHash, 'b'.repeat(64))
+          assert.equal((await database.orm.public.Summary.all()).length, 1)
+
           const concurrent = await database.orm.public.Link.select('id').create({
             createdById: user.id,
             url: 'https://example.org/concurrent'
@@ -182,6 +224,21 @@ describe('feed ingestion', () => {
           ])
           assert.equal(ids[0], ids[1])
           assert.equal((await database.orm.public.Article.all()).length, 2)
+          const changedDuringGeneration = createSummaryActivity(database, async (article) => {
+            await database.orm.public.Article.where({ id: ids[0]! }).updateAll({
+              contentHash: 'c'.repeat(64),
+              contentText: 'Text changed while generating.'
+            })
+            return {
+              language: article.language,
+              modelName: summaryModelName,
+              promptVersion: summaryPromptVersion,
+              summary: 'Stale summary.',
+              tokenCount: null
+            }
+          })
+          await assert.rejects(changedDuringGeneration(ids[0]!), /changed during summary generation/)
+          assert.equal(await database.orm.public.Summary.where({ articleId: ids[0]! }).first(), null)
 
           const failedFeed = await database.orm.public.Feed.select('id').create({
             createdById: user.id,

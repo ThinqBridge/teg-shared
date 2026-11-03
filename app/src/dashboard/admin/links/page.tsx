@@ -1,7 +1,7 @@
 import type { ColDef, ICellRendererParams } from 'ag-grid-community'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Eye, Info, Link2, Pencil, Plus, RotateCw, Save, Trash2, X } from 'lucide-react'
+import { ExternalLink, Eye, Info, Link2, Pencil, Plus, RotateCw, Save, Sparkles, Trash2, X } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
@@ -69,7 +69,6 @@ export default function AdministratorLinksPage() {
   } = useForm<LinkDraft>({ defaultValues: emptyLink })
   const [editor, setEditor] = useState<LinkDraft | null>(null)
   const [deleting, setDeleting] = useState<LinkRow | null>(null)
-  const [previewing, setPreviewing] = useState<LinkRow | null>(null)
   const [selectedArticleId, setSelectedArticleId] = useState<null | string>(null)
   const [drawerTab, setDrawerTab] = useState('edit-link')
   const [search, setSearch] = useState('')
@@ -85,12 +84,6 @@ export default function AdministratorLinksPage() {
   const articleId = details.data ? details.data.articleId : selectedArticleId
   const articleDetails = useQuery(
     trpc.articles.details.queryOptions({ id: articleId ?? '' }, { enabled: Boolean(articleId), retry: false })
-  )
-  const previewArticle = useQuery(
-    trpc.articles.details.queryOptions(
-      { id: previewing?.articleId ?? '' },
-      { enabled: Boolean(previewing?.articleId), retry: false }
-    )
   )
   const {
     formState: { errors: articleErrors },
@@ -204,12 +197,6 @@ export default function AdministratorLinksPage() {
             >
               <ExternalLink aria-hidden className="size-4.5" />
             </a>
-            <IconButton
-              disabled={busy || editor !== null || !data.articleId}
-              icon={Eye}
-              label={`Preview article for ${data.url}`}
-              onClick={() => setPreviewing(data)}
-            />
             <IconButton
               disabled={busy || editor !== null}
               icon={Pencil}
@@ -473,6 +460,93 @@ export default function AdministratorLinksPage() {
                 value: 'edit-article'
               },
               {
+                content: !articleId ? (
+                  <Feedback variant="info">
+                    {editor.id ? 'This link has not produced an article yet.' : 'Save this link to view its article.'}
+                  </Feedback>
+                ) : articleDetails.isPending ? (
+                  <Feedback variant="info">Loading article preview...</Feedback>
+                ) : articleDetails.isError ? (
+                  <>
+                    <Feedback>Unable to load article preview: {articleDetails.error.message}</Feedback>
+                    <Button icon={RotateCw} onClick={() => void articleDetails.refetch()} variant="secondary">
+                      Try again
+                    </Button>
+                  </>
+                ) : (
+                  <div className="grid gap-8 rounded-xl border border-border-subtle bg-background-elevated p-6">
+                    <section className="grid gap-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <p className="text-caption font-semibold uppercase tracking-[0.08em] text-link">Article</p>
+                          <h2 className="mt-2 text-heading-sm font-semibold">{articleDetails.data.title}</h2>
+                        </div>
+                        <a
+                          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-subtle px-3 text-small font-medium text-link no-underline hover:bg-background-elevated"
+                          href={articleDetails.data.link?.url ?? editor.url}
+                          rel="noreferrer"
+                          target="_blank"
+                        >
+                          Open source <ExternalLink aria-hidden size={16} />
+                        </a>
+                      </div>
+                      {articleDetails.data.description && (
+                        <p className="text-small text-text-secondary">{articleDetails.data.description}</p>
+                      )}
+                      {articleDetails.data.imageUrl && (
+                        <img
+                          alt=""
+                          className="max-h-64 w-full rounded-xl object-cover"
+                          loading="lazy"
+                          src={articleDetails.data.imageUrl}
+                        />
+                      )}
+                    </section>
+                    {articleDetails.data.contentText ? (
+                      <section className="grid gap-3 border-t border-border-subtle pt-6">
+                        <h3 className="text-lead font-semibold">Article text</h3>
+                        <p className="whitespace-pre-wrap text-body leading-relaxed">
+                          {articleDetails.data.contentText}
+                        </p>
+                      </section>
+                    ) : (
+                      <Feedback variant="info">No article text is available.</Feedback>
+                    )}
+                  </div>
+                ),
+                icon: Eye,
+                label: 'View Article',
+                value: 'view-article'
+              },
+              {
+                content: !articleId ? (
+                  <Feedback variant="info">
+                    {editor.id ? 'This link has not produced an article yet.' : 'Save this link to view its summary.'}
+                  </Feedback>
+                ) : articleDetails.isPending ? (
+                  <Feedback variant="info">Loading summary...</Feedback>
+                ) : articleDetails.isError ? (
+                  <>
+                    <Feedback>Unable to load summary: {articleDetails.error.message}</Feedback>
+                    <Button icon={RotateCw} onClick={() => void articleDetails.refetch()} variant="secondary">
+                      Try again
+                    </Button>
+                  </>
+                ) : articleDetails.data.summary ? (
+                  <section className="grid gap-3">
+                    <h3 className="text-lead font-semibold">Summary</h3>
+                    <p className="whitespace-pre-wrap text-body leading-relaxed">
+                      {articleDetails.data.summary.summary}
+                    </p>
+                  </section>
+                ) : (
+                  <Feedback variant="info">No summary has been generated for this article yet.</Feedback>
+                ),
+                icon: Sparkles,
+                label: 'Summary',
+                value: 'summary'
+              },
+              {
                 content: (
                   <div className="grid gap-8">
                     {!editor.id ? (
@@ -537,27 +611,18 @@ export default function AdministratorLinksPage() {
                               updatedById: articleDetails.data.updatedById
                             }}
                           />
-                          <section className="grid gap-3">
-                            <h3 className="text-lead font-semibold">Summary</h3>
-                            {articleDetails.data.summary ? (
-                              <>
-                                <p className="whitespace-pre-wrap text-body leading-relaxed">
-                                  {articleDetails.data.summary.summary}
-                                </p>
-                                <MetadataFields
-                                  values={{
-                                    generatedAt: articleDetails.data.summary.generatedAt,
-                                    language: articleDetails.data.summary.language,
-                                    model: articleDetails.data.summary.modelName,
-                                    tokens: articleDetails.data.summary.tokenCount,
-                                    version: articleDetails.data.summary.version
-                                  }}
-                                />
-                              </>
-                            ) : (
-                              <Feedback variant="info">No summary has been generated for this article yet.</Feedback>
-                            )}
-                          </section>
+                          {articleDetails.data.summary && (
+                            <MetadataFields
+                              title="Summary"
+                              values={{
+                                generatedAt: articleDetails.data.summary.generatedAt,
+                                language: articleDetails.data.summary.language,
+                                model: articleDetails.data.summary.modelName,
+                                tokens: articleDetails.data.summary.tokenCount,
+                                version: articleDetails.data.summary.version
+                              }}
+                            />
+                          )}
                         </>
                       ))}
                   </div>
@@ -571,62 +636,6 @@ export default function AdministratorLinksPage() {
             onValueChange={setDrawerTab}
             value={drawerTab}
           />
-        </Drawer>
-      )}
-      {previewing && (
-        <Drawer
-          onClose={() => setPreviewing(null)}
-          returnFocusLabel={`Preview article for ${previewing.url}`}
-          title={`Preview Article: ${previewing.article?.title ?? previewing.url}`}
-        >
-          {previewArticle.isPending ? (
-            <Feedback variant="info">Loading article preview...</Feedback>
-          ) : previewArticle.isError ? (
-            <>
-              <Feedback>Unable to load article preview: {previewArticle.error.message}</Feedback>
-              <Button icon={RotateCw} onClick={() => void previewArticle.refetch()} variant="secondary">
-                Try again
-              </Button>
-            </>
-          ) : (
-            <div className="grid gap-8 rounded-xl border border-border-subtle bg-background-elevated p-6">
-              <section className="grid gap-3">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-caption font-semibold uppercase tracking-[0.08em] text-link">Article</p>
-                    <h2 className="mt-2 text-heading-sm font-semibold">{previewArticle.data.title}</h2>
-                  </div>
-                  <a
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-subtle px-3 text-small font-medium text-link no-underline hover:bg-background-elevated"
-                    href={previewArticle.data.link?.url ?? previewing.url}
-                    rel="noreferrer"
-                    target="_blank"
-                  >
-                    Open source <ExternalLink aria-hidden size={16} />
-                  </a>
-                </div>
-                {previewArticle.data.description && (
-                  <p className="text-small text-text-secondary">{previewArticle.data.description}</p>
-                )}
-                {previewArticle.data.imageUrl && (
-                  <img
-                    alt=""
-                    className="max-h-64 w-full rounded-xl object-cover"
-                    loading="lazy"
-                    src={previewArticle.data.imageUrl}
-                  />
-                )}
-              </section>
-              {previewArticle.data.contentText ? (
-                <section className="grid gap-3 border-t border-border-subtle pt-6">
-                  <h3 className="text-lead font-semibold">Article text</h3>
-                  <p className="whitespace-pre-wrap text-body leading-relaxed">{previewArticle.data.contentText}</p>
-                </section>
-              ) : (
-                <Feedback variant="info">No article text is available.</Feedback>
-              )}
-            </div>
-          )}
         </Drawer>
       )}
       {deleting && (
