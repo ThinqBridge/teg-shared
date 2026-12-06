@@ -2,12 +2,10 @@
 
 ## Local development with Nx
 
-Install the root and Node project dependencies, and sync the Python service:
+Install the Node workspaces and sync the Python service:
 
 ```sh
 npm install
-npm --prefix api install
-npm --prefix app install
 cd service && uv sync && cd ..
 ```
 
@@ -107,11 +105,10 @@ The Express API exposes tRPC at `/trpc`. The React app uses tRPC v11's
 TanStack Query integration and imports `AppRouter` as a type only, so server
 code is not bundled into the browser.
 
-Install dependencies in both packages:
+Install the Node workspace dependencies from the repository root:
 
 ```sh
-npm --prefix api install
-npm --prefix app install
+npm install
 ```
 
 Configure the existing Doppler environments:
@@ -131,20 +128,19 @@ Open http://localhost:3000 to sign in or create an account.
 
 ## Vercel Deployment
 
-Create three Vercel projects from this repository, with root directories
-`app`, `api`, and `service`. Each directory includes its Vercel configuration;
-the app project builds to `dist`, while the API and Python service run as
-Vercel Functions.
+The root `vercel.json` defines the app, API, and Python service in one Vercel
+project. The Node projects share the root npm workspace and lockfile, so the
+app's API type imports are available before its build. The app builds to `dist`,
+while the API and Python service run as Vercel Functions.
 
-Set `VITE_API_URL` in the app project to the deployed API origin. In the API
-project, configure `PORT`, `ALLOWED_ORIGINS`, `APP_URL`, `AUTH_URL`,
-`AUTH_SECRET`, `COOKIE_SECRET`, `DATABASE_URL`, and `REDIS_URL`; configure
-`RESEND_API_KEY` and `EMAIL_FROM` if email login is enabled. Set `SERVICE_URL`
-to the deployed Python service origin when API ingestion uses it. In the service
-project, set `CORS_ALLOWED_ORIGINS` to the app origin.
+Set `VITE_API_URL` to the deployed API origin. Configure `PORT`,
+`ALLOWED_ORIGINS`, `APP_URL`, `AUTH_URL`, `AUTH_SECRET`, `COOKIE_SECRET`,
+`DATABASE_URL`, and `REDIS_URL`; configure `RESEND_API_KEY` and `EMAIL_FROM`
+if email login is enabled. Set `SERVICE_URL` to the deployed Python service
+origin when API ingestion uses it, and `CORS_ALLOWED_ORIGINS` to the app origin.
 
 The Temporal worker is a continuously polling process and is not hosted by these
-Vercel Function projects. Deploy it on a worker-capable host and configure it
+Vercel Functions. Deploy it on a worker-capable host and configure it
 with the API's Temporal settings and the same database/service connectivity.
 
 Add procedures to [api/src/trpc/router.ts](api/src/trpc/router.ts), using `router`,
@@ -165,7 +161,7 @@ comes from `@tanstack/react-query`. The providers are configured in
 `useMutation(trpc.yourProcedure.mutationOptions())`.
 
 The API uses the PostgreSQL adapter rather than Better Auth's Prisma adapter,
-which does not yet support this repository's Prisma 8 prerelease. The API's
+which does not yet support this repository's Prisma 8 prerelease. The root
 `.npmrc` ignores the unused optional Prisma peer; `temporal-polyfill` is declared
 explicitly so Prisma's runtime peer remains available.
 

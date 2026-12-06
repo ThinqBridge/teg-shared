@@ -10,7 +10,7 @@
       "command": "npm run build",
       "options": { "cwd": "api" },
       "cache": true,
-      "inputs": ["default"],
+      "inputs": ["default", "{workspaceRoot}/package-lock.json"],
       "outputs": ["{projectRoot}/dist"]
     },
     "lint": {

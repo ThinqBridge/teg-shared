@@ -105,7 +105,7 @@ describe('feed ingestion', () => {
       let connection: NativeConnection | undefined
       let clientConnection: Connection | undefined
       try {
-        execFileSync('./node_modules/.bin/prisma', ['db', 'migrate'], {
+        execFileSync('npm', ['exec', '--no', '--', 'prisma', 'db', 'migrate'], {
           cwd: fileURLToPath(new URL('../..', import.meta.url)),
           env: { ...process.env, DATABASE_URL: isolatedURL.href },
           stdio: 'pipe'

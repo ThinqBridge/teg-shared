@@ -1,6 +1,11 @@
 {
   "name": "ThinqBridge",
   "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "api",
+    "app"
+  ],
   "scripts": {
     "dev:app": "nx run app:dev",
     "dev:api": "nx run api:dev",
