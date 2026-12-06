@@ -7,7 +7,7 @@ import perfectionist from 'eslint-plugin-perfectionist'
 export default defineConfig([
   globalIgnores(['dist', 'node_modules', 'src/prisma/generated']),
   {
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,mts}'],
     extends: [
       eslint.configs.recommended,
       tseslint.configs.recommended,

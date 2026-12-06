@@ -4,8 +4,8 @@
     "api": {
       "root": "api",
       "framework": "express",
-      "outputDirectory": "dist/api",
-      "buildCommand": "npm run build && if [ -z \"$VERCEL_TARGET_ENV\" ]; then echo 'VERCEL_TARGET_ENV is required to determine whether to run migrations' >&2; exit 1; elif [ \"$VERCEL_TARGET_ENV\" = production ]; then if [ -z \"$DATABASE_URL\" ]; then echo 'DATABASE_URL is required for production migrations' >&2; exit 1; fi; npm run prisma:migrate:deploy; else echo 'Skipping database migrations outside production'; fi"
+      "entrypoint": "src/index.mts",
+      "buildCommand": "npm run typecheck && if [ -z \"$VERCEL_TARGET_ENV\" ]; then echo 'VERCEL_TARGET_ENV is required to determine whether to run migrations' >&2; exit 1; elif [ \"$VERCEL_TARGET_ENV\" = production ]; then if [ -z \"$DATABASE_URL\" ]; then echo 'DATABASE_URL is required for production migrations' >&2; exit 1; fi; npm run prisma:migrate:deploy; else echo 'Skipping database migrations outside production'; fi"
     },
     "app": {
       "root": "app",

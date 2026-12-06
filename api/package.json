@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "doppler run -- tsx watch src/index.ts",
-    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/api/index.mjs && esbuild src/ingestion/worker.ts src/ingestion/workflows.ts --bundle --platform=node --format=esm --packages=external --outbase=src --outdir=dist",
+    "dev": "doppler run -- tsx watch src/index.mts",
+    "build": "esbuild src/index.mts --bundle --platform=node --format=esm --packages=external --outfile=dist/api/index.mjs && esbuild src/ingestion/worker.ts src/ingestion/workflows.ts --bundle --platform=node --format=esm --packages=external --outbase=src --outdir=dist",
     "start": "node dist/api/index.mjs",
     "worker": "doppler run -- tsx src/ingestion/worker.ts",
     "worker:start": "node dist/ingestion/worker.js",
