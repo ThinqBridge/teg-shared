@@ -132,7 +132,8 @@ Open http://localhost:3000 to sign in or create an account.
 The root `vercel.json` defines the app, API, and Python service in one Vercel
 project. The Node projects share the root npm workspace and lockfile, so the
 app's API type imports are available before its build. The app builds to `dist`,
-while the API and Python service run as Vercel Functions.
+while the API and Python service run as Vercel Functions. The API build emits
+its ES module entrypoint to `dist/api/index.mjs` for Vercel and `npm start`.
 
 For `app.thinqbridge.com`, configure:
 
