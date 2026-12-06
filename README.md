@@ -9,6 +9,9 @@ npm install
 cd service && uv sync && cd ..
 ```
 
+The root npm overrides patch transitive dependencies pinned by the Prisma and Nx
+tooling; review them when upgrading those tools.
+
 Configure Doppler for each project as described below, and install the Temporal
 CLI. From the repository root, start the app, API, service, Temporal server, and
 worker together:
