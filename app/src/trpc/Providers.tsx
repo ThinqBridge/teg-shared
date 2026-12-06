@@ -23,7 +23,7 @@ export function TRPCProvider({ children }: { children: ReactNode }) {
           fetch(url, options) {
             return fetch(url, { ...options, credentials: 'include' })
           },
-          url: `${env.VITE_API_URL.replace(/\/$/, '')}/trpc`
+          url: `${env.VITE_API_URL.replace(/\/$/, '')}/api/trpc`
         })
       ]
     })

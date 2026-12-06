@@ -41,6 +41,7 @@ npm run dev:worker
 API's Doppler configuration and the following optional settings:
 
 - `SERVICE_URL`: Python service base URL, default `http://localhost:8000`.
+  A path prefix is supported, such as `https://app.thinqbridge.com/service`.
   Port 6000 is blocked by Node Fetch and must not be used.
 - `TEMPORAL_ADDRESS`: Temporal server address, default `localhost:7233`.
 - `TEMPORAL_NAMESPACE`: default `default`.

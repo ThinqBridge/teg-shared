@@ -26,8 +26,7 @@ const articleResultSchema = z.object({
 
 export function createIngestionActivities(database: Database, serviceURL: string, request: typeof fetch = fetch) {
   async function readService(path: string, url: string) {
-    const endpoint = new URL(path, serviceURL)
-    endpoint.searchParams.set('url', url)
+    const endpoint = serviceEndpoint(serviceURL, path, url)
     const response = await request(endpoint, { signal: AbortSignal.timeout(90_000) })
     if (!response.ok) {
       const body = z.object({ detail: z.string() }).safeParse(await response.json())
@@ -186,6 +185,15 @@ export function normalizeLink(value: string, baseURL: string) {
     throw new Error('Article links must use http(s) without credentials.')
   url.hash = ''
   return url.href
+}
+
+export function serviceEndpoint(serviceURL: string, path: string, url: string): URL {
+  const endpoint = new URL(serviceURL)
+  endpoint.pathname = `${endpoint.pathname.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
+  endpoint.search = ''
+  endpoint.hash = ''
+  endpoint.searchParams.set('url', url)
+  return endpoint
 }
 
 function errorMessage(error: unknown) {

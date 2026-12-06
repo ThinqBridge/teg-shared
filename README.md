@@ -101,7 +101,8 @@ specific proxy so rate limiting can identify client IPs safely.
 
 ## tRPC
 
-The Express API exposes tRPC at `/trpc`. The React app uses tRPC v11's
+The Express API exposes tRPC at `/api/trpc` (and `/trpc` for existing clients).
+The React app uses tRPC v11's
 TanStack Query integration and imports `AppRouter` as a type only, so server
 code is not bundled into the browser.
 
@@ -133,11 +134,21 @@ project. The Node projects share the root npm workspace and lockfile, so the
 app's API type imports are available before its build. The app builds to `dist`,
 while the API and Python service run as Vercel Functions.
 
-Set `VITE_API_URL` to the deployed API origin. Configure `PORT`,
-`ALLOWED_ORIGINS`, `APP_URL`, `AUTH_URL`, `AUTH_SECRET`, `COOKIE_SECRET`,
-`DATABASE_URL`, and `REDIS_URL`; configure `RESEND_API_KEY` and `EMAIL_FROM`
-if email login is enabled. Set `SERVICE_URL` to the deployed Python service
-origin when API ingestion uses it, and `CORS_ALLOWED_ORIGINS` to the app origin.
+For `app.thinqbridge.com`, configure:
+
+- `VITE_API_URL`, `APP_URL`, and `AUTH_URL`: `https://app.thinqbridge.com`
+  (the origin, without `/api`).
+- `ALLOWED_ORIGINS` and `CORS_ALLOWED_ORIGINS`: `https://app.thinqbridge.com`.
+- `SERVICE_URL`: `https://app.thinqbridge.com/service`, including in the
+  separate Temporal worker's environment.
+
+The API health endpoint is `/api/health`; tRPC is at `/api/trpc` and
+authentication at `/api/auth`. The public Python service exposes
+`/service/health`, `/service/feeds/parse`, and `/service/articles/extract`.
+These service endpoints are not authenticated.
+
+Also configure `PORT`, `AUTH_SECRET`, `COOKIE_SECRET`, `DATABASE_URL`, and
+`REDIS_URL`; configure `RESEND_API_KEY` and `EMAIL_FROM` if email login is enabled.
 
 The Temporal worker is a continuously polling process and is not hosted by these
 Vercel Functions. Deploy it on a worker-capable host and configure it

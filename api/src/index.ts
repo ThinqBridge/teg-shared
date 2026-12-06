@@ -52,9 +52,9 @@ app.all(
 app.use(express.json())
 app.use(cookieParser(env.COOKIE_SECRET))
 
-app.use('/trpc', createExpressMiddleware({ createContext, router: appRouter }))
+app.use(['/trpc', '/api/trpc'], createExpressMiddleware({ createContext, router: appRouter }))
 
-app.get('/health', (_req, res) => {
+app.get(['/health', '/api/health'], (_req, res) => {
   res.json({
     status: 'ok'
   })

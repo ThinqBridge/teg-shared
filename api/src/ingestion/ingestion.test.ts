@@ -17,10 +17,22 @@ import type { feedIngestionWorkflow } from './workflows'
 import { summaryModelName, summaryPromptVersion } from '../ai/summary'
 import { createSummaryActivity } from '../ai/summary.activity'
 import contractJson from '../prisma/generated/contract.json' with { type: 'json' }
-import { createIngestionActivities, normalizeLink } from './activities'
+import { createIngestionActivities, normalizeLink, serviceEndpoint } from './activities'
 import { dispatchPendingFeeds, startFeedExtraction } from './dispatcher'
 
 describe('feed ingestion', () => {
+  it('preserves service URL prefixes for extraction endpoints', () => {
+    for (const base of ['https://example.org/service', 'https://example.org/service/']) {
+      const endpoint = serviceEndpoint(base, '/feeds/parse', 'https://feed.example/rss?a=1')
+      assert.equal(endpoint.pathname, '/service/feeds/parse')
+      assert.equal(endpoint.searchParams.get('url'), 'https://feed.example/rss?a=1')
+    }
+    assert.equal(
+      serviceEndpoint('http://localhost:8000', '/articles/extract', 'https://example.org').pathname,
+      '/articles/extract'
+    )
+  })
+
   it('normalizes relative URLs and removes fragments', () => {
     assert.equal(normalizeLink('/article#section', 'https://example.org/rss'), 'https://example.org/article')
     assert.equal(normalizeLink('https://EXAMPLE.org:443/article', 'https://example.org'), 'https://example.org/article')
