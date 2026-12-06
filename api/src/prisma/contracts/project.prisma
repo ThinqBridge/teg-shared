@@ -2,6 +2,7 @@
 model Project {
   id          String    @id @default(uuid())
   name        String
+  slug        String    @unique
   active      Boolean   @default(true)
 
   createdAt   DateTime  @default(now())

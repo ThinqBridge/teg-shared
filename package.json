@@ -2,12 +2,15 @@
   "name": "ThinqBridge",
   "version": "1.0.0",
   "scripts": {
-    "dev:app": "cd app && npm run dev",
-    "dev:api": "cd api && npm run dev",
-    "dev:service": "cd service && npx kill-port 8000 && doppler run -- env PORT=8000 uv run service",
-    "dev:temporal": "temporal server start-dev --db-filename /tmp/thinqbridge-temporal-dev.db",
-    "dev:worker": "until temporal operator cluster health >/dev/null 2>&1; do sleep 1; done && npm --prefix api run worker",
-    "dev": "concurrently \"npm run dev:app\" \"npm run dev:api\" \"npm run dev:service\" \"npm run dev:worker\" \"npm run dev:temporal\""
+    "dev:app": "nx run app:dev",
+    "dev:api": "nx run api:dev",
+    "dev:service": "nx run service:dev",
+    "dev:temporal": "nx run api:temporal",
+    "dev:worker": "nx run api:worker",
+    "dev": "nx run-many -t dev,worker,temporal --projects=app,api,service --parallel=5"
+  },
+  "devDependencies": {
+    "nx": "24.1.1"
   },
   "keywords": [],
   "author": "",

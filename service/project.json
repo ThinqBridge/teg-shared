@@ -1,0 +1,14 @@
+{
+  "name": "service",
+  "projectType": "application",
+  "targets": {
+    "dev": {
+      "command": "npx kill-port 8000 && doppler run -- env PORT=8000 uv run service",
+      "options": { "cwd": "service" }
+    },
+    "test": {
+      "command": "uv run pytest",
+      "options": { "cwd": "service" }
+    }
+  }
+}

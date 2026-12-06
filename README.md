@@ -1,5 +1,50 @@
 # ThinqBridge
 
+## Local development with Nx
+
+Install the root and Node project dependencies, and sync the Python service:
+
+```sh
+npm install
+npm --prefix api install
+npm --prefix app install
+cd service && uv sync && cd ..
+```
+
+Configure Doppler for each project as described below, and install the Temporal
+CLI. From the repository root, start the app, API, service, Temporal server, and
+worker together:
+
+```sh
+npm run dev
+```
+
+The existing `npm run dev:app`, `dev:api`, `dev:service`, `dev:temporal`, and
+`dev:worker` scripts start individual tasks. The worker waits for Temporal to
+be healthy. The app and service development scripts free ports 3000 and 8000,
+respectively, before starting.
+
+Run individual checks with Nx, for example:
+
+```sh
+npx nx run api:build
+npx nx run api:typecheck
+npx nx run app:lint
+npx nx run service:test
+```
+
+For authentication tests, run this from `api` to use its database and Redis
+configuration:
+
+```sh
+doppler run -- ../node_modules/.bin/nx run api:test
+```
+
+`npx nx show projects` lists projects. The app depends on API types, so API
+changes also affect the app. The API build is cached locally; dev servers,
+environment-sensitive app builds, and database-dependent tests are not cached.
+The existing commands in each project continue to work without Nx.
+
 ## Authentication
 
 Better Auth handles email-code login, passkeys, and database-backed sessions.

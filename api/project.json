@@ -1,0 +1,44 @@
+{
+  "name": "api",
+  "projectType": "application",
+  "targets": {
+    "dev": {
+      "command": "npm run dev",
+      "options": { "cwd": "api" }
+    },
+    "build": {
+      "command": "npm run build",
+      "options": { "cwd": "api" },
+      "cache": true,
+      "inputs": ["default"],
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "lint": {
+      "command": "npm run lint",
+      "options": { "cwd": "api" }
+    },
+    "typecheck": {
+      "command": "npm run typecheck",
+      "options": { "cwd": "api" }
+    },
+    "test": {
+      "command": "npm test",
+      "options": { "cwd": "api" }
+    },
+    "test-ingestion": {
+      "command": "npm run test:ingestion",
+      "options": { "cwd": "api" }
+    },
+    "test-summary": {
+      "command": "npm run test:summary",
+      "options": { "cwd": "api" }
+    },
+    "worker": {
+      "command": "until temporal operator cluster health >/dev/null 2>&1; do sleep 1; done && npm run worker",
+      "options": { "cwd": "api" }
+    },
+    "temporal": {
+      "command": "temporal server start-dev --db-filename /tmp/thinqbridge-temporal-dev.db"
+    }
+  }
+}

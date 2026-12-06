@@ -1,0 +1,19 @@
+{
+  "name": "app",
+  "projectType": "application",
+  "implicitDependencies": ["api"],
+  "targets": {
+    "dev": {
+      "command": "npm run dev",
+      "options": { "cwd": "app" }
+    },
+    "build": {
+      "command": "npm run build",
+      "options": { "cwd": "app" }
+    },
+    "lint": {
+      "command": "npm run lint",
+      "options": { "cwd": "app" }
+    }
+  }
+}
