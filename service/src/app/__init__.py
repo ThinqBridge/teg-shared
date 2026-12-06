@@ -53,8 +53,11 @@ def create_app() -> Flask:
         )
     application.register_blueprint(feed_blueprint)
     application.register_blueprint(article_blueprint)
+    application.register_blueprint(feed_blueprint, name="service_feed", url_prefix="/service/feeds")
+    application.register_blueprint(article_blueprint, name="service_article", url_prefix="/service/articles")
 
     @application.get("/health")
+    @application.get("/service/health")
     def health():
         return jsonify(status="ok")
 

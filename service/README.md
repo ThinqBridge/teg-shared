@@ -16,10 +16,10 @@ The Flask application factory is in `src/app`; parsing and extraction live under
 development script explicitly uses `8000`, matching the API's default `SERVICE_URL`.
 Do not use port `6000`: Node's Fetch implementation blocks it as an unsafe port.
 
-Set `CORS_ALLOWED_ORIGINS` in the service's Doppler config to a comma-separated list of exact browser origins. For local development:
+Set `ALLOWED_ORIGINS` in the service's Doppler config to a comma-separated list of exact browser origins. For local development:
 
 ```sh
-doppler secrets set CORS_ALLOWED_ORIGINS='http://localhost:3000,http://localhost:3001' --project service-thinqbridge --config dev
+doppler secrets set ALLOWED_ORIGINS='http://localhost:3000,http://localhost:3001' --project service-thinqbridge --config dev
 ```
 
 Use the deployed frontend's exact origin in each deployment config; do not use `*`. If unset, browser cross-origin requests are not allowed. Credentials are disabled and only `GET` is permitted cross-origin.
@@ -31,6 +31,8 @@ Use the deployed frontend's exact origin in each deployment config; do not use `
 - `GET /articles/extract?url=https%3A%2F%2Fexample.org%2Farticle`
   fetches an article and extracts its title, text, SHA-256 content hash, description,
   author, publication, language, image URL, and publication date.
+
+Each endpoint is also available with the `/service` prefix for the shared Vercel domain.
 
 Feed URLs must use HTTP or HTTPS and resolve only to public IP addresses. Up to
 five redirects are followed, with each destination validated. Requests time out

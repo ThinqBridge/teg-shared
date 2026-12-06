@@ -17,13 +17,7 @@
     "service": {
       "root": "service",
       "framework": "flask",
-      "buildCommand": "python3 -m compileall -q src",
-      "routes": [
-        {
-          "src": "/service/(.*)",
-          "transforms": [{ "type": "request.path", "op": "set", "args": "/$1" }]
-        }
-      ]
+      "buildCommand": "python3 -m compileall -q src"
     }
   },
   "rewrites": [

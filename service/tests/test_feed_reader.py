@@ -96,12 +96,20 @@ def test_feed_redirect_loop_is_bounded(monkeypatch):
     assert len(calls) == 6
 
 
-def test_parse_route_returns_normalized_feed(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("prefix", ["", "/service"])
+def test_parse_route_returns_normalized_feed(monkeypatch: pytest.MonkeyPatch, prefix: str) -> None:
     monkeypatch.setattr("feed.routes.read_feed", lambda _url: FeedResult(title="Example News", entries=[]))
-    response = create_app().test_client().get("/feeds/parse", query_string={"url": "https://example.org/rss"})
+    response = create_app().test_client().get(f"{prefix}/feeds/parse", query_string={"url": "https://example.org/rss"})
 
     assert response.status_code == 200
     assert response.json == {"description": None, "entries": [], "link": None, "title": "Example News", "updated": None}
+
+
+@pytest.mark.parametrize("path", ["/health", "/service/health"])
+def test_health_route(path: str) -> None:
+    response = create_app().test_client().get(path)
+    assert response.status_code == 200
+    assert response.json == {"status": "ok"}
 
 
 def test_cors_allows_only_configured_origins_and_get(monkeypatch: pytest.MonkeyPatch) -> None:

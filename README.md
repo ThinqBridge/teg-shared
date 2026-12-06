@@ -139,7 +139,7 @@ For `app.thinqbridge.com`, configure:
 
 - `VITE_API_URL`, `APP_URL`, and `AUTH_URL`: `https://app.thinqbridge.com`
   (the origin, without `/api`).
-- `ALLOWED_ORIGINS` and `CORS_ALLOWED_ORIGINS`: `https://app.thinqbridge.com`.
+- `ALLOWED_ORIGINS` for the API and service: `https://app.thinqbridge.com`.
 - `SERVICE_URL`: `https://app.thinqbridge.com/service`, including in the
   separate Temporal worker's environment.
 

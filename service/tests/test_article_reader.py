@@ -89,14 +89,15 @@ def test_article_requires_text_and_title(monkeypatch):
         )
 
 
-def test_article_endpoint_validation_and_errors(monkeypatch):
+@pytest.mark.parametrize("prefix", ["", "/service"])
+def test_article_endpoint_validation_and_errors(monkeypatch, prefix):
     client = create_app().test_client()
-    assert client.get("/articles/extract").status_code == 422
+    assert client.get(f"{prefix}/articles/extract").status_code == 422
 
     def fail(_url):
         raise FeedReadError(504, "Article request timed out.")
 
     monkeypatch.setattr("article.routes.read_article", fail)
-    response = client.get("/articles/extract", query_string={"url": "https://example.org/article"})
+    response = client.get(f"{prefix}/articles/extract", query_string={"url": "https://example.org/article"})
     assert response.status_code == 504
     assert response.json == {"detail": "Article request timed out."}
