@@ -11,6 +11,7 @@
     "worker:start": "node dist/ingestion/worker.js",
     "test": "node --import tsx --test src/controllers/auth/auth.test.ts",
     "test:ingestion": "node --import tsx --test src/ingestion/ingestion.test.ts",
+    "test:rate-limit": "node --import tsx --test src/rate-limit.test.ts",
     "test:summary": "node --import tsx --test src/ai/summary.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

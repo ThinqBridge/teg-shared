@@ -151,6 +151,10 @@ These service endpoints are not authenticated.
 Also configure `PORT`, `AUTH_SECRET`, `COOKIE_SECRET`, `DATABASE_URL`, and
 `REDIS_URL`; configure `RESEND_API_KEY` and `EMAIL_FROM` if email login is enabled.
 
+On Vercel, the API trusts one proxy hop and uses Vercel's `X-Forwarded-For`
+client IP for rate limits. Leave `TRUSTED_PROXIES` unset unless you have
+configured and verified a different trusted proxy topology.
+
 Enable Vercel system environment variables and set the production `DATABASE_URL`
 to the production database. After building the API, production deployments run
 `prisma db migrate --no-interactive` against that database. Preview deployments

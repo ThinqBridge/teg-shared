@@ -21,6 +21,7 @@ const redis = rateLimitRedis
 const unmeteredAuthReads = new Set(['/api/auth/get-session', '/api/auth/passkey/generate-authenticate-options'])
 
 if (env.TRUSTED_PROXIES?.length) app.set('trust proxy', env.TRUSTED_PROXIES)
+else if (process.env.VERCEL === '1') app.set('trust proxy', 1)
 await redis.connect()
 
 app.use(helmet())
@@ -37,6 +38,7 @@ app.use(
     skip: (req) => env.NODE_ENV === 'development' || (req.method === 'GET' && unmeteredAuthReads.has(req.path)),
     standardHeaders: true,
     store: createRedisRateLimitStore(redis, 'thinqBridge:api:'),
+    validate: { forwardedHeader: process.env.VERCEL !== '1' },
     windowMs: 15 * 60 * 1000
   })
 )
