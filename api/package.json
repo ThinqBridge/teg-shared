@@ -21,6 +21,7 @@
     "prisma:reset": "doppler run -- prisma db reset",
     "prisma:init": "doppler run -- prisma db init",
     "prisma:migrate": "doppler run -- prisma db migrate",
+    "prisma:migrate:deploy": "prisma db migrate --no-interactive",
     "prisma:migrate:plan": "prisma migration plan",
     "prisma:migrate:status": "doppler run -- prisma migration status"
   },

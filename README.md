@@ -150,6 +150,16 @@ These service endpoints are not authenticated.
 Also configure `PORT`, `AUTH_SECRET`, `COOKIE_SECRET`, `DATABASE_URL`, and
 `REDIS_URL`; configure `RESEND_API_KEY` and `EMAIL_FROM` if email login is enabled.
 
+Enable Vercel system environment variables and set the production `DATABASE_URL`
+to the production database. After building the API, production deployments run
+`prisma db migrate --no-interactive` against that database. Preview deployments
+do not migrate. A missing target environment or production database URL, or a
+failed migration, fails the build.
+
+Migrations run during the build, before the deployment is live. A later build
+failure or rollback does not undo them, so use backwards-compatible migrations
+and coordinate concurrent production deployments.
+
 The Temporal worker is a continuously polling process and is not hosted by these
 Vercel Functions. Deploy it on a worker-capable host and configure it
 with the API's Temporal settings and the same database/service connectivity.
