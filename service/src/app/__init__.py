@@ -9,7 +9,7 @@ from feed.routes import feed_blueprint
 
 
 def configured_origins(value: str | None = None) -> list[str]:
-    raw_origins = os.getenv("CORS_ALLOWED_ORIGINS", "") if value is None else value
+    raw_origins = os.getenv("ALLOWED_ORIGINS", "") if value is None else value
     origins: set[str] = set()
     for item in raw_origins.split(","):
         origin = item.strip()

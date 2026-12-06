@@ -105,7 +105,7 @@ def test_parse_route_returns_normalized_feed(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_cors_allows_only_configured_origins_and_get(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "https://app.example.com,http://localhost:3001")
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://app.example.com,http://localhost:3001")
     client = create_app().test_client()
 
     allowed = client.get("/health", headers={"Origin": "https://app.example.com"})
