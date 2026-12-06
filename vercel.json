@@ -3,15 +3,20 @@
   "services": {
     "api": {
       "root": "api",
-      "framework": "express"
+      "framework": "express",
+      "buildCommand": "npm run build"
     },
     "app": {
       "root": "app",
-      "framework": "vite"
+      "framework": "vite",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist",
+      "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
     },
     "service": {
       "root": "service",
-      "framework": "flask"
+      "framework": "flask",
+      "buildCommand": ""
     }
   },
   "rewrites": [
